@@ -1,1 +1,380 @@
 #AOCI-CODE-VOLUME: 1
+
+===D:/Project/my/MiniLauncher/===
+.gitattributes[FV3T]: F:统一仓库文本换行并为上游许可材料保留逐字节内容 | R:code:legal/README.md | A:- | S:第三方许可补件关闭文本归一化，生成的通知 HTML 保留上游引用中的空白
+.gitignore[FV3T]: F:排除本机构建结果、运行数据、日志和 AOCI 宿主接入配置 | R:code:dev.ps1 | A:- | S:-
+AGENTS.md[SG8S]: F:约束插件与宿主解耦、验证与提交发布流程，以及 AOCI 认知的交付和维护 | R:code:docs/plugins.md,code:scripts/publish-release.ps1 | A:- | S:宿主与设置程序只能通过通用协议和清单扩展点感知插件；上下文压缩后必须用新的事件标识完整重载 AOCI
+COPYRIGHT[SV5T]: F:声明原创软件覆盖范围、版权与 GPL-3.0-or-later 授权 | R:code:LICENSE,code:SOURCE.md | A:- | S:第三方材料保留各自许可，当前声明不撤销旧版授权
+Cargo.lock[FV5L]: F:锁定宿主、设置、安装器与第三方依赖解析，记录来源、校验值及依赖关系 | R:code:Cargo.toml,code:settings-gui/Cargo.toml,code:installer/Cargo.toml | A:- | S:-
+Cargo.toml[FV8T]: F:声明 Rust workspace、宿主及自带插件二进制、Win32 特性与发布构建选项 | R:code:Cargo.lock,code:settings-gui/Cargo.toml,code:installer/Cargo.toml | A:mini-launcher | S:六个自带插件是根包显式 bin；release 使用尺寸优化、LTO 和 panic abort
+LICENSE[SV5L]: F:收录 GNU GPL 第三版完整许可正文 | R:code:COPYRIGHT,code:SOURCE.md | A:- | S:-
+README.md[SG6S]: F:说明 Win32 启动器的搜索、插件、独立设置、快捷键与分发入口 | R:code:docs/plugins.md,code:SOURCE_BUILD.md | A:- | S:便携安装默认从本地默认配置开始；覆盖升级保留已有 data，主动切换模式才迁移
+SOURCE.md[SV5T]: F:指向发行提交对应的源码、构建文档和许可材料 | R:code:SOURCE_BUILD.md,code:LICENSE | A:- | S:-
+SOURCE_BUILD.md[SV6T]: F:给出 MSVC 下锁定构建和可追溯 GitHub 打包发布步骤 | R:code:scripts/build-release.ps1,code:scripts/publish-release.ps1,code:legal/README.md | A:- | S:普通安装器构建只有占位载荷；发布构建还执行路径映射、二进制扫描和许可汇编
+build.rs[OV5T]: F:在 Windows 构建时生成 ICO 和资源脚本并嵌入应用清单 | R:code:resources/app.manifest,code:Cargo.toml | A:main | S:-
+dev.ps1[XV5T]: F:从项目根调度 Cargo 开发任务，并为宿主运行准备设置程序 | R:code:Cargo.toml,code:settings-gui/Cargo.toml | A:- | S:运行宿主前关闭工作区内旧实例，避免单实例逻辑将调用转发给旧构建
+
+===D:/Project/my/MiniLauncher/docs/===
+dependency-licenses.csv[SV3L]: F:记录发行依赖的名称、版本、许可、仓库和来源供许可审计 | R:code:legal/README.md,code:Cargo.lock | A:- | S:-
+plugins.md[SE9M]: F:定义外部插件 v2 的发现、传输、生命周期和通用 UI 与动作契约 | R:code:examples/echo-plugin.rs,code:examples/text-panel-demo.rs | A:initialize,query,execute,prepare_drag | S:UTF-8 NDJSON 每帧不超过 256 KiB，stdout 专用于协议；图片附件只传路径，需跨执行阶段保留时由插件在 query 中读取并留存；prepare_drag 为只读
+text-panel-demo.md[SE4T]: F:给出文本面板 Demo 安装方式、测试场景和手动验收操作 | R:code:examples/text-panel-demo.rs,code:docs/plugins.md | A:- | S:-
+
+===D:/Project/my/MiniLauncher/examples/===
+echo-plugin.json[FE3T]: F:声明协议 v2 Echo 示例的可执行文件、关键词与空闲回收参数 | R:code:examples/echo-plugin.rs | A:- | S:-
+echo-plugin.rs[TE5T]: F:提供可复制文本和执行动作的最小 JSON-RPC 示例，以及超时和畸形响应测试入口 | R:code:examples/echo-plugin.json,code:docs/plugins.md | A:main | S:-
+plugin-codec-bench.rs[TE4T]: F:对列表和长文本面板载荷比较克隆式与消耗式 JSON 解码耗时 | R:code:docs/plugins.md | A:main | S:只测本地编解码
+text-panel-demo.json[FE3T]: F:为文本面板 Demo 声明 textdemo 关键词、可执行文件与会话超时 | R:code:examples/text-panel-demo.rs | A:- | S:-
+text-panel-demo.rs[TE5M]: F:用 JSON-RPC 响应生成富文本面板布局、状态与操作案例，供宿主验收 | R:code:examples/text-panel-demo.json,code:docs/text-panel-demo.md | A:main | S:-
+
+===D:/Project/my/MiniLauncher/installer/===
+Cargo.toml[FV4T]: F:声明安装器二进制以及解包、窗口、绘制和资源编译依赖 | R:code:installer/src/main.rs,code:installer/build.rs | A:- | S:-
+build.rs[OV6S]: F:生成安装器图标和 DPI 清单并在编译期准备内嵌 ZIP | R:code:installer/src/payload.rs,code:scripts/build-release.ps1 | A:MINILAUNCHER_PAYLOAD_ZIP | S:未提供载荷且输出目录已有 payload.zip 时保留原文件；显式指定不存在的载荷会创建占位包
+
+===D:/Project/my/MiniLauncher/installer/src/===
+dialog.rs[IU4S]: F:用 COM 文件对话框选取真实文件系统文件夹并返回路径 | R:code:installer/src/ui.rs | A:pick_folder | S:-
+main.rs[EV7M]: F:按命令行或进程文件名分派安装、更新、卸载与图形向导 | R:code:installer/src/payload.rs,code:installer/src/system.rs,code:installer/src/ui.rs | A:--uninstall,--update,--silent,--target,--source | S:静默卸载保留 data 与 portable.toml；更新按目标现有 marker 判断便携模式
+payload.rs[OV7S]: F:从嵌入载荷或外部 ZIP 解包到安装目录，报告进度并布置便携与卸载入口 | R:code:installer/build.rs,code:installer/src/main.rs,code:installer/src/ui.rs | A:extract_payload | S:便携模式仅在标记不存在时写入 portable.toml；目标文件创建失败会短间隔重试
+system.rs[IV6M]: F:将安装器操作适配到宿主退出、应用启动、Windows 快捷方式与当前用户卸载注册表 | R:code:installer/src/main.rs,code:installer/src/ui.rs | A:terminate_running_instances,create_shortcut,register_uninstall_entry,get_default_install_dir | S:请求退出使用宿主窗口类及 WM_COMMAND 的退出命令；卸载注册写 HKCU
+ui.rs[EU7L]: F:实现安装向导的 Direct2D/DirectWrite 绘制、原生路径编辑、选项与后台安装反馈 | R:code:installer/src/dialog.rs,code:installer/src/payload.rs,code:installer/src/system.rs | A:run_installer_gui | S:安装线程通过窗口消息报告进度、完成或失败；向导初始选中便携模式
+
+===D:/Project/my/MiniLauncher/legal/===
+README.md[SV5T]: F:说明补充许可证的来源、离线校验和依赖升级复核流程 | R:code:scripts/collect-third-party-licenses.py,code:.gitattributes | A:- | S:拼音词表与许可绑定到同一上游提交；部分 crate 使用后补上游许可
+
+===D:/Project/my/MiniLauncher/legal/supplements/accesskit-0.24.1/===
+LICENSE-APACHE[SV2S]: F:补齐 accesskit 0.24.1 的 Apache-2.0 正文 | R:- | A:- | S:-
+LICENSE-MIT[SV2T]: F:补齐 accesskit 0.24.1 的 MIT 授权条款 | R:- | A:- | S:-
+provenance.json[FV3T]: F:固定 accesskit 0.24.1 双许可文本的上游提交、下载位置和摘要 | R:- | A:- | S:-
+
+===D:/Project/my/MiniLauncher/legal/supplements/accesskit_consumer-0.38.0/===
+LICENSE-APACHE[SV2S]: F:保存 accesskit_consumer 0.38.0 的 Apache-2.0 条款 | R:- | A:- | S:-
+LICENSE-MIT[SV2T]: F:保存 accesskit_consumer 0.38.0 的 MIT 条款 | R:- | A:- | S:-
+provenance.json[FV3T]: F:绑定 accesskit_consumer 发布版本的两份许可证到同一上游快照 | R:- | A:- | S:-
+
+===D:/Project/my/MiniLauncher/legal/supplements/accesskit_windows-0.34.0/===
+LICENSE-APACHE[SV2S]: F:为 Windows AccessKit 适配库保留 Apache-2.0 许可证 | R:- | A:- | S:-
+LICENSE-MIT[SV2T]: F:为 Windows AccessKit 适配库保留 MIT 授权文本 | R:- | A:- | S:-
+provenance.json[FV3T]: F:记录 accesskit_windows 0.34.0 两种许可证的上游字节来源 | R:- | A:- | S:-
+
+===D:/Project/my/MiniLauncher/legal/supplements/gpui-kit-0.9.0/===
+LICENSE-APACHE[SV2S]: F:保存 Longbridge gpui-kit 的版权声明及 Apache-2.0 正文 | R:- | A:- | S:-
+provenance.json[FV3T]: F:为 gpui-kit 0.9.0 的 Apache 许可附件固定上游提交和摘要 | R:- | A:- | S:-
+
+===D:/Project/my/MiniLauncher/legal/supplements/lyon-1.0.19/===
+LICENSE-APACHE[SV2T]: F:保留 lyon 0.1.19 上游附带的 Apache-2.0 授权声明 | R:- | A:- | S:-
+LICENSE-MIT[SV2T]: F:保留 lyon 0.1.19 上游的 MIT 正文及 Nicolas Silva 版权声明 | R:- | A:- | S:-
+provenance.json[FV3T]: F:为 lyon 0.1.19 打包许可校验绑定两份上游附件 | R:- | A:- | S:-
+
+===D:/Project/my/MiniLauncher/legal/supplements/lyon_algorithms-1.0.22/===
+LICENSE-APACHE[SV2T]: F:收录 lyon_algorithms 0.1.22 的 Apache-2.0 授权声明 | R:- | A:- | S:-
+LICENSE-MIT[SV2T]: F:收录 lyon_algorithms 0.1.22 的 MIT 版权及授权 | R:- | A:- | S:-
+provenance.json[FV3T]: F:为 lyon_algorithms 0.1.22 固定许可证快照与校验摘要 | R:- | A:- | S:-
+
+===D:/Project/my/MiniLauncher/legal/supplements/lyon_geom-1.0.20/===
+LICENSE-APACHE[SV2T]: F:收录 lyon_geom 0.1.20 的上游 Apache-2.0 声明 | R:- | A:- | S:-
+LICENSE-MIT[SV2T]: F:收录 lyon_geom 0.1.20 的完整 MIT 授权 | R:- | A:- | S:-
+provenance.json[FV3T]: F:将 lyon_geom 的双许可附件绑定到发布提交和精确摘要 | R:- | A:- | S:-
+
+===D:/Project/my/MiniLauncher/legal/supplements/lyon_path-1.0.19/===
+LICENSE-APACHE[SV2T]: F:为 lyon_path 0.1.19 保留上游 Apache-2.0 授权声明 | R:- | A:- | S:-
+LICENSE-MIT[SV2T]: F:保存 lyon_path 上游的 MIT 授权与 Nicolas Silva 版权声明 | R:- | A:- | S:-
+provenance.json[FV3T]: F:固定 lyon_path 0.1.19 双许可附件的来源快照及摘要 | R:- | A:- | S:-
+
+===D:/Project/my/MiniLauncher/legal/supplements/lyon_tessellation-1.0.23/===
+LICENSE-APACHE[SV2T]: F:保留 lyon_tessellation 的 Apache-2.0 授权声明 | R:- | A:- | S:-
+LICENSE-MIT[SV2T]: F:保留 lyon_tessellation 的 MIT 授权正文 | R:- | A:- | S:-
+provenance.json[FV3T]: F:为 lyon_tessellation 0.1.23 绑定上游发布提交及两份许可摘要 | R:- | A:- | S:-
+
+===D:/Project/my/MiniLauncher/legal/supplements/mac-0.1.1/===
+LICENSE-APACHE[SV2M]: F:提供 mac 0.1.1 所选择的 Apache-2.0 官方正文 | R:- | A:- | S:-
+UPSTREAM-README.md[SV3T]: F:保存 mac 上游 README，证明该宏库采用 MIT 或 Apache-2.0 双许可 | R:- | A:- | S:-
+provenance.json[FV3T]: F:分开记录 mac 发布提交的 README 与 Apache 官方许可正文的来源及字节校验 | R:- | A:- | S:-
+
+===D:/Project/my/MiniLauncher/legal/supplements/pinyin-data-0.13.0/===
+LICENSE[SV2T]: F:提供 pinyin-data 词表的 MIT 授权和 mozillazg 版权声明 | R:- | A:- | S:-
+provenance.json[FV3T]: F:将 pinyin-data 词表版本与许可证绑定到相同提交并记录许可摘要 | R:- | A:- | S:-
+
+===D:/Project/my/MiniLauncher/legal/supplements/profiling-1.0.18/===
+LICENSE-APACHE[SV2M]: F:收录 profiling 0.1.18 的 Apache-2.0 正文 | R:- | A:- | S:-
+LICENSE-MIT[SV2T]: F:保存 profiling 0.1.18 的 MIT 授权与作者版权 | R:- | A:- | S:-
+provenance.json[FV3T]: F:记录 profiling 0.1.18 补充许可的上游快照及双许可摘要 | R:- | A:- | S:-
+
+===D:/Project/my/MiniLauncher/legal/supplements/profiling-procmacros-1.0.18/===
+LICENSE-APACHE[SV2M]: F:为 profiling-procmacros 提供 Apache-2.0 正文 | R:- | A:- | S:-
+LICENSE-MIT[SV2T]: F:为 profiling-procmacros 保存 MIT 授权及版权信息 | R:- | A:- | S:-
+provenance.json[FV3T]: F:将 profiling-procmacros 的双许可附件绑定到 profiling 上游共同快照 | R:- | A:- | S:-
+
+===D:/Project/my/MiniLauncher/legal/supplements/pulp-wasm-simd-flag-0.1.1/===
+LICENSE[SV2T]: F:收录 pulp-wasm-simd-flag 的 MIT 授权与 sarah 版权 | R:- | A:- | S:-
+provenance.json[FV3T]: F:固定 pulp-wasm-simd-flag 的 MIT 许可在 pulp 上游的来源和摘要 | R:- | A:- | S:-
+
+===D:/Project/my/MiniLauncher/legal/supplements/rust-i18n-macro-4.2.4/===
+LICENSE[SV2T]: F:收录 rust-i18n-macro 的 MIT 正文与 Longbridge 版权 | R:- | A:- | S:-
+provenance.json[FV3T]: F:固定 rust-i18n-macro 4.2.4 补充许可在 rust-i18n 上游的提交与摘要 | R:- | A:- | S:-
+
+===D:/Project/my/MiniLauncher/legal/supplements/rust-i18n-support-4.2.4/===
+LICENSE[SV2T]: F:为 rust-i18n-support 4.2.4 保留 MIT 授权和 Longbridge 版权 | R:- | A:- | S:-
+provenance.json[FV3T]: F:记录 rust-i18n-support 的 Longbridge MIT 附件与发布提交校验 | R:- | A:- | S:-
+
+===D:/Project/my/MiniLauncher/legal/supplements/seahash-4.1.0/===
+LICENSE[SV2T]: F:收录 seahash 4.1.0 补充采用的 MIT 正文 | R:- | A:- | S:-
+provenance.json[FV3T]: F:分别固定 seahash 原发布和后来补入许可证的提交，供离线校验 | R:- | A:- | S:-
+
+===D:/Project/my/MiniLauncher/legal/supplements/simd_helpers-0.1.0/===
+LICENSE[SV2T]: F:收录 simd_helpers 的 MIT 许可与 Luca Barbato 版权 | R:- | A:- | S:-
+provenance.json[FV3T]: F:记录 simd_helpers 0.1.0 发布提交与后补 MIT 正文的来源和摘要 | R:- | A:- | S:-
+
+===D:/Project/my/MiniLauncher/legal/supplements/svg_fmt-0.4.5/===
+LICENSE[SV2T]: F:保存 svg_fmt 的 MIT 授权与 Nicolas Silva 版权 | R:- | A:- | S:-
+provenance.json[FV3T]: F:将 svg_fmt 0.4.5 MIT 补件绑定到 rust_debug 上游快照 | R:- | A:- | S:-
+
+===D:/Project/my/MiniLauncher/legal/supplements/taffy-0.15.1/===
+LICENSE[SV2T]: F:保存 taffy 的 MIT 授权及 Visly 和 Taffy 作者版权 | R:- | A:- | S:-
+provenance.json[FV3T]: F:固定 taffy 0.15.1 MIT 授权的上游提交和精确字节摘要 | R:- | A:- | S:-
+
+===D:/Project/my/MiniLauncher/legal/supplements/zune-core-0.4.12/===
+LICENSE-ZLIB[SV2T]: F:为 zune-core 保留 zlib 授权及再分发条件 | R:- | A:- | S:-
+LICENSE.md[SV2T]: F:保存 zune-core 上游版权及 Apache-2.0 或 MIT 授权声明 | R:- | A:- | S:-
+provenance.json[FV3T]: F:绑定 zune-core 0.4.12 的上游声明与 zlib 正文以供打包验证 | R:- | A:- | S:-
+
+===D:/Project/my/MiniLauncher/legal/supplements/zune-inflate-0.2.54/===
+LICENSE-ZLIB[SV2T]: F:为 zune-inflate 保留 zlib 再分发条款 | R:- | A:- | S:-
+LICENSE.md[SV2T]: F:保留 zune-inflate 上游源码形式的双许可声明与版权 | R:- | A:- | S:-
+provenance.json[FV3T]: F:校验 zune-inflate 发布提交的注释式授权声明与 zlib 正文 | R:- | A:- | S:-
+
+===D:/Project/my/MiniLauncher/legal/supplements/zune-jpeg-0.4.21/===
+LICENSE-ZLIB[SV2T]: F:提供 zune-jpeg 的 zlib 再分发条款 | R:- | A:- | S:-
+LICENSE.md[SV2T]: F:保存 zune-jpeg 的上游开发者版权及双许可声明 | R:- | A:- | S:-
+provenance.json[FV3T]: F:固定 zune-jpeg 0.4.21 的两份上游许可材料及各自摘要 | R:- | A:- | S:-
+
+===D:/Project/my/MiniLauncher/plugins/caffeine/===
+README.md[SE4T]: F:说明防休眠模式、定时语法、托盘和胶囊操作以及插件本地重装流程 | R:code:plugins/caffeine/main.rs,code:plugins/caffeine/plugin.json | A:- | S:-
+main.rs[DE7L]: F:承载常驻防休眠插件的查询、执行、倒计时和 Windows 电源请求 | R:code:plugins/caffeine/runtime.rs,code:plugins/caffeine/tray.rs,code:docs/plugins.md | A:initialize,query,execute | S:电源状态由专用线程持有；持久化倒计时只允许同一宿主 PID 恢复，状态胶囊走通用 WM_COPYDATA
+plugin.json[FE5T]: F:声明防休眠插件常驻、配置默认值和显式触发词 | R:code:plugins/caffeine/main.rs,code:plugins/caffeine/settings.default.toml | A:- | S:-
+runtime.rs[IE5T]: F:为托盘线程维护 WinRT apartment 并查询系统强调色和明暗 | R:code:plugins/caffeine/tray.rs | A:Apartment,theme_colors | S:apartment 保持到托盘线程结束以匹配 WinRT 激活工厂缓存生命周期
+settings.default.toml[FE4T]: F:设置防休眠默认触发词、常亮、无限时与托盘显示 | R:code:plugins/caffeine/main.rs | A:- | S:-
+settings.schema.json[FE4T]: F:向通用设置编辑器公开防休眠的显示器、电源请求时长和托盘字段 | R:code:plugins/caffeine/plugin.json | A:- | S:-
+tray.rs[IE6L]: F:维护独立托盘线程、状态图标、自绘快捷控制菜单与 ICO 编码 | R:code:plugins/caffeine/main.rs,code:plugins/caffeine/runtime.rs | A:init,sync,shutdown,encode_ico | S:托盘线程持有 WinRT apartment；Explorer 重建通知后恢复当前图标
+
+===D:/Project/my/MiniLauncher/plugins/clipboard-history/===
+README.md[SE4T]: F:说明剪贴板历史的查询、粘贴、快捷键与文件和图片记录限制 | R:code:plugins/clipboard-history/plugin.rs,code:plugins/clipboard-history/history.rs | A:- | S:-
+files.rs[IE6S]: F:验证、读取并编码 Win32 文件列表，复制时重建剪贴板文件载荷 | R:code:plugins/clipboard-history/monitor.rs,code:plugins/clipboard-history/plugin.rs | A:validate,available,read,encode,copy | S:只保存路径引用；整组路径校验成功后才进入复制，重放统一使用复制语义
+history.rs[PE7L]: F:持久化文本、文件路径和图片历史，处理去重、置顶、淘汰及图像清理 | R:code:plugins/clipboard-history/main.rs,code:plugins/clipboard-history/plugin.rs,code:src/clipboard_image.rs | A:load,State::commit,State::capture,State::capture_files | S:先持久化新元数据再清理旧图；超额优先淘汰未置顶项，置顶仍受总量约束
+main.rs[EE6S]: F:初始化剪贴板历史、启动监视线程并分派插件 RPC | R:code:plugins/clipboard-history/history.rs,code:plugins/clipboard-history/monitor.rs,code:plugins/clipboard-history/plugin.rs | A:initialize,query,execute,prepare_drag | S:保持独占 history.lock 文件句柄直到 RPC 会话结束，避免两个实例同时写历史
+monitor.rs[IE6M]: F:监听系统剪贴板窗口消息并捕获文件、文本及图像 | R:code:plugins/clipboard-history/files.rs,code:plugins/clipboard-history/history.rs | A:start | S:仅在剪贴板忙时通过定时器重试，正常采集由 WM_CLIPBOARDUPDATE 驱动
+plugin.json[FE4T]: F:声明剪贴板历史常驻、默认空输入展现与全局唤出快捷键 | R:code:plugins/clipboard-history/main.rs,code:plugins/clipboard-history/settings.default.toml | A:- | S:-
+plugin.rs[DE6M]: F:将历史记录变为可搜索、复制、粘贴、管理和拖拽的插件结果 | R:code:plugins/clipboard-history/history.rs,code:plugins/clipboard-history/files.rs | A:query,execute,prepare_drag | S:拖拽只读取历史；清空动作校验当前版本，旧候选不能清空已经变化的历史
+settings.default.toml[FE4T]: F:提供剪贴板历史的默认关键词、空输入展示、100 条上限和唤出键 | R:code:plugins/clipboard-history/settings.schema.json | A:- | S:-
+settings.schema.json[FE4T]: F:描述剪贴板历史三个通用可编辑字段及表单校验 | R:code:plugins/clipboard-history/settings.default.toml | A:- | S:-
+tests.rs[TE4M]: F:验证旧历史兼容、文件失效、帧大小、置顶清理与无损图片 | R:code:plugins/clipboard-history/history.rs,code:plugins/clipboard-history/plugin.rs | A:- | S:-
+
+===D:/Project/my/MiniLauncher/plugins/path-opener/===
+README.md[SE4T]: F:说明路径插件显式和全局路由、Windows 路径格式和不可枚举目录行为 | R:code:plugins/path-opener/main.rs,code:plugins/path-opener/plugin.json | A:- | S:-
+main.rs[DE6M]: F:规范化输入 Windows 路径、枚举已有文件目录并返回通用打开与复制动作 | R:code:plugins/path-opener/plugin.json,code:src/plugin_rpc.rs | A:normalize,query | S:相对路径以用户目录为基准；保留 UNC 前缀，返回前控制重复路径造成的帧膨胀
+plugin.json[FE4T]: F:声明路径插件触发词、路径型全局触发与 30 秒空闲回收 | R:code:plugins/path-opener/main.rs | A:- | S:-
+settings.default.toml[FE3T]: F:启用路径插件并默认加入显式与全局触发词 | R:code:plugins/path-opener/plugin.json | A:- | S:-
+
+===D:/Project/my/MiniLauncher/plugins/piin/===
+README.md[SE4T]: F:说明 Piin 手动备注、图片输入、快捷键、文件存储和容量限制 | R:code:plugins/piin/main.rs,code:plugins/piin/plugin.json | A:- | S:-
+main.rs[DE7L]: F:实现 Piin 备注查询、显式保存、图片草稿、预览及持久化 | R:code:plugins/piin/plugin.json,code:src/clipboard_image.rs,code:plugins/piin/tests.rs | A:query,execute,prepare_drag | S:query 暂存图片快照，execute 拒绝失效草稿；容量满时拒绝新增，损坏的 notes.json 不被覆盖
+plugin.json[FE4T]: F:为 Piin 声明图片附件能力、关键词、唤出键与空闲回收时间 | R:code:plugins/piin/main.rs | A:- | S:-
+settings.default.toml[FE3T]: F:为 Piin 提供默认关键词、快捷键及关闭空输入直显的设置 | R:code:plugins/piin/settings.schema.json | A:- | S:-
+settings.schema.json[FE3T]: F:描述 Piin 空输入展示与全局热键的通用表单字段 | R:code:plugins/piin/settings.default.toml | A:- | S:-
+tests.rs[TE4S]: F:验证备注显式提交、重启置顶同步、图片草稿隔离与上限失败 | R:code:plugins/piin/main.rs | A:- | S:-
+
+===D:/Project/my/MiniLauncher/plugins/process-killer/===
+README.md[SE4T]: F:说明进程与端口查询规则、进程动作和现行设置支持 | R:code:plugins/process-killer/main.rs,code:plugins/process-killer/plugin.json | A:- | S:普通进程结果的默认动作可直接终止进程；三个历史配置项尚未接入实际查询
+main.rs[EE5T]: F:派发进程插件 v2 请求，聚合端口和进程快照并转交终止操作 | R:code:plugins/process-killer/runtime.rs,code:plugins/process-killer/view.rs,code:plugins/process-killer/processes.rs | A:dispatch | S:-
+model.rs[DE5T]: F:把端口前缀及 ps、kill、port 关键词解析成查询意图 | R:code:plugins/process-killer/view.rs | A:parse_query | S:裸数字保留通用意图，交给视图同时考虑 PID 和端口
+plugin.json[FE4T]: F:声明进程插件入口、可用关键词、冒号全局触发和空闲回收 | R:code:plugins/process-killer/settings.default.toml,code:plugins/process-killer/main.rs | A:- | S:-
+ports.rs[IE5M]: F:经 IP Helper 读取 IPv4/IPv6 TCP 与 UDP 连接表并按所有者 PID 分组 | R:code:plugins/process-killer/view.rs | A:get_all_port_bindings,get_bindings_by_pid | S:-
+processes.rs[IE6M]: F:采集 Win32 进程、父 PID、路径和内存，执行有保护校验的进程终止 | R:code:plugins/process-killer/main.rs,code:plugins/process-killer/view.rs | A:is_protected_process,get_all_processes,terminate_process | S:动作执行时重新检查受保护进程，结果项中的操作标签不能替代执行校验
+runtime.rs[ME6M]: F:驱动插件 NDJSON 会话、后台防抖查询和取消 | R:code:plugins/process-killer/main.rs,code:src/plugin_rpc.rs | A:run | S:空查询跳过等待；后台查询用递增序列在扫描前后丢弃过期结果
+settings.default.toml[FE4T]: F:提供进程插件默认关键词和 350 毫秒查询防抖等配置 | R:code:plugins/process-killer/runtime.rs,code:plugins/process-killer/plugin.json | A:- | S:默认关键词不含全局通配符
+settings.schema.json[FE4T]: F:声明进程插件通用表单的系统进程、排序和防抖字段 | R:code:plugins/process-killer/settings.default.toml,code:plugins/process-killer/runtime.rs | A:- | S:-
+tests.rs[TE4M]: F:验证意图解析、PID 优先、进程保护、RPC 及文本面板结果 | R:code:plugins/process-killer/model.rs,code:plugins/process-killer/view.rs | A:- | S:-
+view.rs[DE6M]: F:将进程和端口快照转换为排序候选、上下文动作和详情面板 | R:code:plugins/process-killer/processes.rs,code:plugins/process-killer/ports.rs,code:plugins/process-killer/model.rs | A:render_results | S:端口总览优先监听 TCP 和活跃 UDP；受保护行以复制 PID 代替终止
+
+===D:/Project/my/MiniLauncher/plugins/two-factor/===
+README.md[SE4T]: F:记录 TOTP 账号管理、导入格式、DPAPI 数据边界及发行使用 | R:code:plugins/two-factor/accounts.rs,code:plugins/two-factor/main.rs | A:- | S:-
+accounts.rs[PE7L]: F:维护 TOTP 账号校验、拼音检索、URI/Flow 导入及加密账号仓库 | R:code:plugins/two-factor/crypto.rs,code:plugins/two-factor/admin.rs | A:Account,uri,import_file,load_cached,save | S:DPAPI 密文通过同目录暂存原子替换；读取限制为 4 MiB，查询缓存随文件快照变化失效
+admin.rs[AE6S]: F:处理设置页单次 JSON 账号管理请求并返回脱敏摘要 | R:code:plugins/two-factor/accounts.rs,code:plugins/two-factor/main.rs | A:handle | S:编辑只改名称、服务商与备注；成功变更后持久化，任何响应不返回密钥
+crypto.rs[IE7S]: F:封装 Windows CNG HMAC、随机标识、当前用户 DPAPI 及 Base32/TOTP 计算 | R:code:plugins/two-factor/accounts.rs,code:plugins/two-factor/main.rs | A:random_id,protect,code,base32 | S:DPAPI 输出缓冲区复制后由 LocalFree 释放；账号密文依赖 Windows 用户环境
+main.rs[EE6S]: F:运行两步验证码插件查询与复制，并分派管理或命令行导入 | R:code:plugins/two-factor/accounts.rs,code:plugins/two-factor/admin.rs,code:plugins/two-factor/crypto.rs | A:--admin,--data-file,--import-file | S:复制动作携带账号标识并按执行时的时钟重算验证码
+plugin.json[FE5T]: F:声明两步验证码插件及发起专用管理进程的设置扩展 | R:code:plugins/two-factor/main.rs,code:plugins/two-factor/settings.default.toml | A:- | S:-
+settings.default.toml[FE3T]: F:默认启用两步验证码并注册 2fa 关键词 | R:code:plugins/two-factor/plugin.json | A:- | S:-
+tests.rs[TE5S]: F:验证 RFC 6238 向量、URI/Base32、加密账号管理和整批导入校验 | R:code:plugins/two-factor/crypto.rs,code:plugins/two-factor/accounts.rs,code:plugins/two-factor/admin.rs | A:- | S:-
+
+===D:/Project/my/MiniLauncher/resources/===
+app.manifest[FU5T]: F:声明主程序使用 Common Controls v6、PerMonitorV2、长路径及调用者权限 | R:code:build.rs | A:- | S:-
+settings.default.toml[FC7T]: F:提供宿主快捷键、外观、数据位置、文件和网页搜索、插件及来源菜单的模板 | R:code:src/config.rs,code:src/scope_menu.rs | A:- | S:TOML 根键须在各表前；已安装插件默认项由通用清单补充；菜单 visible 只影响菜单
+
+===D:/Project/my/MiniLauncher/scripts/===
+build-release.ps1[OV8M]: F:构建并暂存宿主、设置、插件和安装器，生成可追溯 ZIP 与发行清单 | R:code:scripts/settings-build-fingerprint.ps1,code:scripts/check-binary-paths.py,code:scripts/collect-third-party-licenses.py,code:installer/build.rs | A:OutputDirectory,SourceRepository,ReuseSettings | S:设置复用受构建指纹约束；发布 EXE 清除已知本机路径，载荷 ZIP 通过环境变量交给安装器构建
+check-binary-paths.py[TV5T]: F:扫描发行二进制是否嵌入指定构建机目录 | R:code:scripts/build-release.ps1 | A:--private-root,--files | S:按 Win32 路径大小写、两种分隔符与 UTF-8/UTF-16LE 扫描，输出仅标识文件
+check-settings-isolation.ps1[TV5T]: F:检查 Cargo 正常依赖树，确认 GUI 依赖仅在独立设置程序 | R:code:Cargo.toml,code:settings-gui/Cargo.toml | A:- | S:依赖树检查离线且锁定
+collect-third-party-licenses.py[OV7M]: F:用锁定 Cargo 源和补充来源拼装 HTML 第三方许可声明 | R:code:legal/README.md,code:scripts/build-release.ps1 | A:--output,--fetch-missing | S:普通打包离线验证补件来源与 SHA256；抓取缺件需显式选择
+data-directory.ps1[OC5T]: F:为安装脚本解析宿主当前数据目录，识别临时覆盖、用户目录和便携目录 | R:code:scripts/reinstall-plugins.ps1,code:src/config.rs | A:Get-LauncherDataDirectory | S:存在未完成迁移标记时拒绝继续安装
+export-dependency-licenses.ps1[OV4T]: F:从目标 Windows 平台的离线锁定 Cargo 元数据导出依赖许可 CSV | R:code:docs/dependency-licenses.csv,code:Cargo.lock | A:OutputPath | S:-
+generate-clipboard-icons.ps1[XE3T]: F:从矢量几何绘制并编码剪贴板文本、图像、文件三种多尺寸 ICO | R:- | A:- | S:-
+host-input.ps1[TU4T]: F:为桌面验证聚焦宿主并将输入发送到宿主原生窗口 | R:code:scripts/smoke.ps1,code:src/windows/input.rs | A:Select-HostInput,Set-HostInput | S:宿主没有独立 EDIT 子窗口，测试以顶层窗口接收 UTF-16 WM_CHAR
+install-caffeine.ps1[OE4T]: F:构建并复制防休眠插件、图标与配置，再调用宿主注册 | R:code:plugins/caffeine/plugin.json,code:scripts/data-directory.ps1 | A:Destination | S:-
+install-clipboard-history.ps1[OE4T]: F:本地部署剪贴板历史插件、图标及设置清单并登记默认项 | R:code:plugins/clipboard-history/plugin.json,code:scripts/data-directory.ps1 | A:Destination | S:-
+install-example-plugin.ps1[OE3T]: F:构建并将 Echo 示例二进制和清单复制到目标插件目录 | R:code:examples/echo-plugin.rs,code:examples/echo-plugin.json | A:Destination | S:-
+install-path-opener.ps1[OE4T]: F:构建并安装路径插件二进制与默认配置，再通过宿主登记 | R:code:plugins/path-opener/plugin.json,code:scripts/data-directory.ps1 | A:Destination | S:-
+install-text-panel-demo.ps1[OE4T]: F:独立打包或安装文本面板 Demo 到指定宿主 | R:code:examples/text-panel-demo.rs,code:docs/text-panel-demo.md | A:InstallDirectory,PackageOnly,SkipBuild | S:仅打包模式无需可运行宿主，安装时关闭匹配的宿主实例
+install-two-factor.ps1[OE4T]: F:部署并登记两步验证码插件，不覆盖其独立账号库 | R:code:plugins/two-factor/plugin.json,code:scripts/data-directory.ps1 | A:Destination | S:-
+launch-fixture.rs[TB3T]: F:为 ShellExecute 烟测提供无需窗口的启动目标并写出触发标记 | R:code:scripts/smoke.ps1 | A:MINILAUNCHER_SMOKE_MARKER | S:-
+measure-plugin-codec.ps1[TE3T]: F:按需构建后运行插件 JSON 编解码性能示例 | R:code:examples/plugin-codec-bench.rs | A:SkipBuild | S:-
+measure-render-memory.ps1[TU4T]: F:关闭旧宿主并以离线 Cargo 测试运行原生渲染内存基准 | R:code:src/windows/gfx/benchmark.rs,code:scripts/stop-launcher.ps1 | A:Release | S:-
+measure-text-panels.py[TU4T]: F:抓取插件结果快照后运行无可见窗口的原生面板布局基准 | R:code:src/windows/gfx/benchmark.rs | A:- | S:快照与报告保留在 artifacts
+publish-release.ps1[OV5T]: F:将 PowerShell 发行发布选项转发给 Python 发布程序 | R:code:scripts/publish-release.py | A:Tag,Repository,NotesFile,SkipBuild | S:-
+publish-release.py[OV8S]: F:校验提交与构建清单，用 GitHub 草稿发布或恢复安装器和 ZIP 上传 | R:code:scripts/build-release.ps1,code:scripts/publish-release.ps1 | A:--tag,--repository,--notes-file,--skip-build | S:完成全部资产上传后才公开；正式发行不可覆盖，失败上传保持草稿
+reinstall-plugins.ps1[OE5S]: F:为指定安装目录构建、复制和登记选定的自带插件 | R:code:scripts/data-directory.ps1,code:dev.ps1 | A:InstallDirectory,Plugins,IncludeExample,SkipBuild | S:打包产物与安装宿主或设置不一致时检测哈希，防止以旧协议登记
+restart-test-build.ps1[TV5T]: F:构建并刷新测试发行目录和已安装插件，按选项启动宿主 | R:code:scripts/build-release.ps1,code:scripts/data-directory.ps1 | A:InstallDirectory,SkipStart,RebuildSettings | S:-
+settings-build-fingerprint.ps1[XV5T]: F:为复用设置程序构建产生稳定的路径与内容指纹 | R:code:scripts/build-release.ps1 | A:- | S:共享 src 变化有意不纳入测试重启的该指纹，涉及设置消费的共享库时需要完整构建
+smoke.ps1[TB5M]: F:以独立数据目录启动真实宿主并烟测搜索、插件、执行与外观操作 | R:code:scripts/host-input.ps1,code:scripts/launch-fixture.rs | A:Executable,InitialTheme,Integrations | S:-
+stop-launcher.ps1[XU4T]: F:尝试用宿主退出消息关闭项目内实例并限制等待时间 | R:code:dev.ps1 | A:- | S:-
+test-application-management.ps1[TB4T]: F:在隔离数据目录运行真实宿主并检测应用管理 IPC 更新 | R:code:src/history/control.rs,code:scripts/stop-launcher.ps1 | A:Executable | S:-
+test-backdrop.ps1[TU4S]: F:用隔离实例检查窗口材质、主题和颜色并抓屏 | R:code:src/windows/backdrop.rs,code:scripts/host-input.ps1 | A:Theme,Modes,ExpectedAccent | S:-
+test-installer-light.ps1[TU4S]: F:启动安装器测试预览并捕获亮色图像检查标题与按钮对比度 | R:code:installer/src/ui.rs | A:PreviewTestExecutable,Snapshot | S:仅运行 opt-in 预览测试，不触发安装
+test-license-packaging.py[TV4T]: F:测许可补件校验、缺件阻断、HTML 转义及发布资产清单的提交匹配 | R:code:scripts/collect-third-party-licenses.py,code:scripts/publish-release.py | A:- | S:-
+test-text-panel-demo.ps1[TU5M]: F:运行隔离宿主与文本面板场景，验证交互并生成截图和结构化报告 | R:code:examples/text-panel-demo.rs,code:src/windows/accessibility.rs | A:OutputDirectory,Executable,CaseIds | S:使用真实桌面与剪贴板，结束时恢复剪贴板
+verify-ui.ps1[TU4S]: F:通过 Win32 输入及截图验证运行中的原生启动器窗口 | R:code:src/windows.rs | A:- | S:-
+
+===D:/Project/my/MiniLauncher/settings-gui/===
+Cargo.toml[FV5T]: F:声明独立设置包及 GPUI Kit、配置、对话框、ZIP 与 Win32 依赖 | R:code:Cargo.toml,code:settings-gui/src/main.rs | A:mini-launcher-config | S:-
+THIRD_PARTY_NOTICES.txt[SV3T]: F:提供关于页展示的 GPUI、图标、Windows 和拼音依赖许可摘要 | R:code:settings-gui/src/gui/about.rs | A:- | S:-
+build.rs[OV4S]: F:为 Windows 设置程序生成齿轮图标、清单与嵌入资源 | R:code:settings-gui/Cargo.toml | A:main | S:-
+
+===D:/Project/my/MiniLauncher/settings-gui/src/===
+applications.rs[AD6S]: F:整理已置顶和已移除应用供设置页编辑，加载索引名称并提交规则差异 | R:code:src/history.rs,code:settings-gui/src/gui/applications.rs | A:Rules,Row | S:应用即使不在当前索引中也保留管理项，取消置顶只移除所选搜索词的绑定
+gui.rs[AU8L]: F:运行独立 GPUI 设置窗口，编排导航、字段收集、自动保存和包操作确认 | R:code:settings-gui/src/model.rs,code:settings-gui/src/packages.rs,code:settings-gui/src/gui/fields.rs | A:run | S:重建页面与收集草稿分开；切换页面及关闭经 flush 处理尚未落盘的编辑
+main.rs[EU6S]: F:解析设置应用选项，提供非 GUI 校验并按配置路径控制窗口实例 | R:code:settings-gui/src/gui.rs,code:settings-gui/src/model.rs | A:--plugins,--settings,--check | S:校验模式校验宿主配置、网页关键词与插件 schema 后直接返回
+model.rs[PC8L]: F:管理带路径和类型的配置草稿、插件 schema 校验及注释保留的三方合并保存 | R:code:src/config.rs,code:settings-gui/src/gui.rs,code:settings-gui/src/packages.rs | A:Draft,Part,at,at_mut,schema | S:数组以整体作为三方合并冲突单元；写盘从当前磁盘 TOML 文档打补丁以保留注释
+packages.rs[AE8L]: F:准备并验证本地插件包，协调安装、升级、卸载和配置写入 | R:code:settings-gui/src/model.rs,code:src/plugin_catalog.rs,code:settings-gui/src/gui.rs | A:prepare,install,uninstall | S:暂存阶段不执行插件；卸载归档完整目录以保留插件数据，更新/卸载前等待程序释放
+
+===D:/Project/my/MiniLauncher/settings-gui/src/gui/===
+about.rs[EU4T]: F:渲染关于页并打开项目链接、源码和许可证文件 | R:code:settings-gui/THIRD_PARTY_NOTICES.txt,code:SOURCE.md | A:- | S:-
+appearance.rs[CU4T]: F:安装设置 GUI 的成对明暗配色及共享层级表面参数 | R:code:settings-gui/src/gui.rs | A:install | S:-
+applications.rs[EU5S]: F:在设置页过滤和显示已置顶、已移除应用并发出规则编辑 | R:code:settings-gui/src/applications.rs,code:src/history.rs | A:- | S:-
+collection.rs[EU4S]: F:使用设置窗口的 GPUI 对话框新增与编辑应用别名 | R:code:settings-gui/src/gui.rs,code:settings-gui/src/model.rs | A:- | S:-
+credentials.rs[IE6M]: F:提供 Windows 凭据目标表单、保存与插件声明的连接测试 | R:code:settings-gui/src/gui/fields.rs,code:docs/plugins.md | A:CredentialEditor | S:读取仅回显用户名；密码写入凭据管理器后清理临时 UTF-16 缓冲
+fields.rs[EU6L]: F:按配置值与插件 schema 生成 GPUI 字段、快捷键录制和校验反馈 | R:code:settings-gui/src/model.rs,code:settings-gui/src/gui/credentials.rs | A:Field,recorded_hotkey | S:字段可见性依赖当前同级配置，隐藏字段仍需保留原值
+page_model.rs[AC6M]: F:按稳定 ID 添加、编辑、删除或排列网页引擎及其范围引用 | R:code:settings-gui/src/gui/web.rs,code:settings-gui/src/gui/scope.rs,code:src/web_search.rs | A:web,commit_web,put_engine,delete_engine,move_id | S:删除默认引擎切换到剩余引擎；范围菜单保留已失效 ID 的偏好
+scope.rs[EU6L]: F:编辑范围菜单顺序、可见性、名称和数字热键 | R:code:src/scope_menu.rs,code:settings-gui/src/gui/page_model.rs | A:ScopeRow | S:拖动按来源 ID，旧设置缺少快捷键的情况与显式清空分开处理
+two_factor.rs[EE6L]: F:渲染两步验证码账号管理表单并调用清单声明的管理程序 | R:code:plugins/two-factor/admin.rs,code:settings-gui/src/gui.rs | A:TfaAccount | S:进程接收单次 stdin JSON 并返回账号摘要；设置窗口不从结果读回密钥
+web.rs[EU5L]: F:管理网页搜索引擎表单、默认引擎、顺序和删除确认 | R:code:settings-gui/src/gui/page_model.rs,code:src/web_search.rs | A:- | S:-
+
+===D:/Project/my/MiniLauncher/src/===
+app_index.rs[DB7S]: F:从设置路径、标准目录、Shell 应用目录及别名建立应用搜索索引 | R:code:src/app_index/shell_apps.rs,code:src/config.rs,code:src/search.rs | A:build_index | S:同名 Shell 应用只填补快捷方式缺口，卸载入口被过滤
+calculator.rs[KB4S]: F:识别并求值短算术表达式，供搜索生成计算结果 | R:code:src/search.rs | A:calculate | S:输入超过 256 字节或不含运算标记时跳过
+clipboard_image.rs[IU7L]: F:读写剪贴板图像并统一解码、校验、缩放与输出 PNG/DIB | R:code:src/image_cache.rs,code:src/input_attachment.rs,code:plugins/clipboard-history/history.rs | A:Image,read_clipboard_image,decode,read_encoded | S:以 40 MiB 解码预算和 16384 单边限制约束不可信输入；区分编码容量与像素容量
+config.rs[PC9L]: F:定位、读取、校验、补全和原子保存主 TOML 配置 | R:code:resources/settings.default.toml,code:src/storage.rs,code:src/plugin_config.rs,code:src/file_io.rs | A:Settings,load,parse_and_complete,save_settings,settings_path | S:补全使用文档模型保留注释及引擎顺序；保存补全前保留旧内容，数据目录选择由独立存储模块决定
+diagnostics.rs[CO3T]: F:按环境变量启用插件链路计时并输出阶段、标识和耗时 | R:code:src/plugins/host.rs | A:timing | S:-
+drag_data.rs[CE5T]: F:定义拖拽文本、图片、文件以及按插件 ID 延迟解析的数据源 | R:code:src/plugins/host.rs,code:src/windows/dragdrop.rs | A:DragData,DragSource | S:文本非空且限 64 KiB，文件组最多 64 条；相对路径以插件目录解析后需为绝对路径
+everything.rs[IB7M]: F:通过原生 Unicode IPC 查询 Everything，使用窗口与后台线程解析文件结果 | R:code:src/providers.rs,code:src/windows.rs | A:Client,Query | S:IPC 响应超时或过期时经 provider 结果通道处理；解析拒绝越界字段偏移
+file_io.rs[PD5T]: F:在目标同目录创建进程专用临时文件并原子替换 | R:code:src/config.rs,code:src/history.rs | A:write_atomic | S:-
+history.rs[PD7S]: F:维护应用使用计数、按查询置顶与移除规则并持久化历史 | R:code:src/file_io.rs,code:src/history/control.rs,code:src/search.rs | A:History,Usage,Edit,apply_edits,prune | S:修剪优先保留已置顶或已移除的规则，单条管理编辑不丢弃历史使用状态
+hotkey.rs[IU7M]: F:解析并注册宿主与插件共用的全局组合键和同键双击 | R:code:src/hotkey/double_tap.rs,code:src/hotkey/registry.rs | A:Hotkey,PluginShortcut,Prefill,cancel_pending_double_taps | S:组合键使用 MOD_NOREPEAT；双击通过全局钩子识别并保留原按键行为
+image_cache.rs[RP6S]: F:按文件身份共享预览和拖动正在使用的原图、缩放图及 PNG | R:code:src/clipboard_image.rs,code:src/windows/drag_image.rs | A:asset,Asset,SharedImage | S:全局缓存仅持弱引用，最后一个使用者释放后不残留图像与编码字节
+input_attachment.rs[RE5T]: F:把宿主图片输入编码为带共享文件生命周期的查询附件 | R:code:src/clipboard_image.rs,code:src/plugins.rs | A:InputImage | S:序列化仅传路径和尺寸，最后一个引用释放才删除临时文件
+lib.rs[LG5T]: F:导出宿主、设置和插件共用的配置、搜索、清单及协议模块 | R:code:src/main.rs,code:settings-gui/Cargo.toml | A:- | S:-
+list.rs[KU6M]: F:统一变高结果行的选择、滚动、触点定位与滚动条几何 | R:code:src/windows/rows.rs,code:src/windows/input.rs | A:Viewport,Thumb | S:选中项目需完整可见；小滚轮增量累积且滚轮到端点不环绕
+main.rs[EB7T]: F:提供宿主数据初始化、插件登记 CLI 与正常 Win32 入口 | R:code:src/windows.rs,code:src/plugin_config.rs,code:src/config.rs | A:--initialize-data,--register-plugin | S:这两个子入口只执行所请求的配置操作并提前返回
+plugin_catalog.rs[IE8L]: F:验证插件清单并从启用配置建立搜索范围、关键词、热键与设置扩展目录 | R:code:src/plugin_config.rs,code:src/plugin_trigger.rs,code:src/plugins/host.rs | A:inspect,search_catalog,plugin_hotkeys,RuntimeCatalog | S:目录读取不启动进程；全局星号可共享，普通触发词、ID 和配置键冲突由发现层处理
+plugin_config.rs[PC7M]: F:登记通用插件配置并按清单补全默认项，保留插件私有字段 | R:code:src/config.rs,code:src/plugin_catalog.rs,code:settings-gui/src/model.rs | A:Entry,register,register_in_document,complete | S:私有字段作为不透明 TOML 保留，已存在的用户设置不会被插件默认项覆盖
+plugin_rpc.rs[ME7S]: F:给自带插件提供同步 JSON-RPC 2.0 NDJSON 读取、写入和派发 | R:code:src/plugins/session.rs,code:docs/plugins.md | A:MAX_FRAME,read_frame,write_response,serve | S:限额按 JSON 编码和换行字节判定；过大的结果转成有界错误而非结束服务
+plugin_trigger.rs[DE5S]: F:实现由清单驱动的全局插件前置谓词，包括路径与前缀 | R:code:src/plugin_catalog.rs,code:src/plugins/routing.rs | A:GlobalTrigger | S:触发判断不访问文件系统，只决定是否需要调用插件
+plugins.rs[LE7T]: F:公开宿主插件客户端、消息类型、查询路由和拖动请求 | R:code:src/plugins/host.rs,code:src/plugins/routing.rs,code:src/plugin_catalog.rs | A:Client,Request,QueryRouting | S:拖动获取独立于动作执行；查询附件由请求所有权维持
+providers.rs[AB8L]: F:合并应用、文件和插件异步结果，处理优先级、去重、保留及网页兜底 | R:code:src/windows.rs,code:src/web_search.rs,code:src/result.rs | A:Groups,Source,Update,files_query | S:优先级排序先于去重；过渡期保留旧组，真实空响应清空对应组，网页兜底等待相关来源结束
+result.rs[CB8M]: F:定义通用候选、动作、预览、上下文菜单与延迟生成的搜索词 | R:code:src/search.rs,code:src/result/text_panel.rs,code:src/drag_data.rs | A:Entry,Action,ContextAction,ImagePreview | S:匹配词按需构建，插件动作标签只在回调动作语义下取代默认文案
+scope_menu.rs[DC7M]: F:从可用来源和持久偏好构成范围菜单并校验、补全快捷键 | R:code:src/config.rs,code:src/plugin_catalog.rs,code:settings-gui/src/gui/scope.rs | A:MenuSettings,Item,catalog,complete | S:隐藏菜单项不禁用搜索来源；未设置快捷键和显式空字符串含义不同
+search.rs[KB8M]: F:匹配应用名、拼音和首字母并按使用记录、置顶与文字匹配打分 | R:code:src/app_index.rs,code:src/result.rs,code:src/history.rs,code:src/calculator.rs | A:query,query_cancellable,pin_query,url_encode | S:置顶和移除只作用于应用；可取消的后台评分会在代次变化时提早退出
+storage.rs[PD8L]: F:选择便携或用户数据根并在重启时执行显式迁移、冲突备份和路径重写 | R:code:src/config.rs,code:settings-gui/src/gui.rs | A:data_dir,initialize,request_mode,DATA_DIR_ENV | S:安装目录的 selector 独立于数据根；进程内将活跃根固定，新的便携安装不自动导入 APPDATA，迁移保留源目录
+web_search.rs[DB6S]: F:校验网页引擎配置、解析独占关键词并构建 URL 动作和综合兜底 | R:code:src/providers.rs,code:settings-gui/src/gui/page_model.rs,code:src/search.rs | A:WebSearchSettings,Engine | S:查询替换使用 URL 编码；文件搜索关键词参与冲突检查
+windows.rs[AU9L]: F:管理启动器 Win32 消息与状态，协调窗口、输入、来源、插件胶囊和 UI 事件 | R:code:src/windows/bootstrap.rs,code:src/windows/input.rs,code:src/windows/rows.rs,code:src/providers.rs,code:src/windows/execution.rs | A:State,parse_status_capsule | S:状态胶囊按通用 WM_COPYDATA 契约路由；异步结果用代次与 UI 状态隔离，避免过期搜索污染当前窗口
+
+===D:/Project/my/MiniLauncher/src/app_index/===
+shell_apps.rs[IB5S]: F:通过 COM AppsFolder 枚举已注册的 Store 与 Shell 应用并封装成条目 | R:code:src/app_index.rs,code:src/result.rs | A:entries | S:-
+
+===D:/Project/my/MiniLauncher/src/history/===
+control.rs[MD7S]: F:通过 WM_COPYDATA 将设置页规则修改提交给持有历史的宿主 | R:code:src/history.rs,code:settings-gui/src/applications.rs,code:src/windows.rs | A:decode,save,applications.update | S:存在宿主时校验规范化配置路径并必须收到接受确认；只有无宿主时才重新读取并直接写盘
+
+===D:/Project/my/MiniLauncher/src/hotkey/===
+double_tap.rs[IU6S]: F:在所属线程维护键盘鼠标钩子并投递同键双击热键通知 | R:code:src/hotkey/gesture.rs,code:src/hotkey.rs | A:register,unregister,cancel | S:钩子回调只处理输入识别和消息投递，不借用界面状态
+gesture.rs[KU5T]: F:识别两次独立的同物理键短按，处理打断及时间戳回绕 | R:code:src/hotkey/double_tap.rs | A:Detector | S:仅在第二次键释放时触发，连续三击不重用中间按键
+registry.rs[AU6M]: F:根据插件清单变更协调宿主窗口持有的全局热键 | R:code:src/hotkey.rs,code:src/plugin_catalog.rs | A:Registry,Registry::configure | S:注册冲突回滚此次新增项并保留旧绑定；同一热键转交插件可复用注册 ID
+
+===D:/Project/my/MiniLauncher/src/plugins/===
+host.rs[AE9L]: F:编排常驻和按需会话、查询取消、部分结果、执行回调及拖动解析 | R:code:src/plugins/session.rs,code:src/plugins/routing.rs,code:src/plugins/protocol.rs,code:src/providers.rs | A:Host | S:60 ms 防抖只适用于全局触发；常驻实例免空闲回收且不占按需池，过期 generation 的结果不能提交
+host_tests.rs[TE5L]: F:覆盖插件进程隔离、作用域路由、并发取消、回调与通用结果协议 | R:code:src/plugins/host.rs,code:src/plugins/session.rs,code:src/plugins/protocol.rs | A:- | S:-
+protocol.rs[ME8M]: F:解析插件结果及动作并转成宿主统一条目，校验标识、预览、上下文操作和面板 | R:code:src/result.rs,code:src/result/text_panel.rs,code:src/drag_data.rs | A:parse_items,PluginAction | S:同一响应中重复结果 ID 无效；回调动作随结果绑定插件归属，预览路径以插件目录作为基准
+routing.rs[DE6T]: F:从输入选择空输入直显、显式关键词或通配插件路由 | R:code:src/plugin_trigger.rs,code:src/plugins/host.rs | A:route_plugins | S:显式命中移除关键词并独占路由；全局匹配用原始输入，同优先级保留发现顺序
+session.rs[ME9M]: F:创建并隔离插件进程，执行有边界的 NDJSON RPC、响应匹配与会话回收 | R:code:src/plugins/host.rs,code:src/plugin_rpc.rs,code:src/plugin_catalog.rs | A:Session,RpcError | S:Job 负责结束进程树；已发送请求取消时记住弃置截止时间，避免迟到响应污染后续调用
+
+===D:/Project/my/MiniLauncher/src/result/===
+text_panel.rs[CE7S]: F:定义插件文本面板布局、状态、选择能力及块大小和 ID 校验 | R:code:src/plugins/protocol.rs,code:src/windows/text_panel.rs | A:TextPanel,TextBlock,PanelState,TextLayout | S:状态型面板可无区块；块 ID 唯一且用于保留同块交互身份
+
+===D:/Project/my/MiniLauncher/src/windows/===
+accessibility.rs[IU6T]: F:同步真实窗口的结果、状态、边界与焦点到 UI Automation 树 | R:code:src/windows/accessibility/tree.rs,code:src/windows.rs | A:sync_accessibility | S:-
+animation.rs[RU6M]: F:驱动窗口进出与尺寸过渡的计时器和插值 | R:code:src/windows.rs | A:Tween,FrameClock | S:只在过渡期间启动帧时钟，常规消息不重置节奏
+backdrop.rs[IU5T]: F:适配 DWM Mica/Acrylic 与弹窗非客户区消息，选择实色或透明背景 | R:code:src/windows.rs,code:src/windows/render.rs | A:apply,apply_popup,background | S:-
+bootstrap.rs[EU8M]: F:启动宿主 Win32 消息循环、初始化 OLE/渲染并接线搜索和插件后台工作者 | R:code:src/windows.rs,code:src/windows/config_watch.rs,code:src/plugins.rs,code:src/everything.rs | A:run | S:PerMonitorV2 在窗口创建前设置；已有单实例时交由现有窗口处理
+buffer.rs[RP4T]: F:跨绘制帧和尺寸动画复用 GDI 内存 DC 与 DIB | R:code:src/windows/render.rs | A:Buffer | S:-
+config_watch.rs[RC6T]: F:监听配置目录变化并在工作线程预加载配置及插件目录 | R:code:src/config.rs,code:src/plugin_catalog.rs,code:src/windows/bootstrap.rs | A:Watcher,Prepared | S:监听随 stop 句柄结束并回收工作线程
+drag_image.rs[IU5M]: F:以可见行内容创建鼠标跟随的原生拖拽图像悬浮层 | R:code:src/windows/dragdrop.rs,code:src/windows/rows.rs | A:snapshot,Overlay,follow,hide | S:构造拖动预览只使用可见内容，不读取原始图片
+dragdrop.rs[IU7L]: F:实现原生 OLE 拖拽、数据对象、延迟图片编码及临时导出 | R:code:src/drag_data.rs,code:src/image_cache.rs,code:src/windows/drag_image.rs | A:Ole,Prepared,prepare | S:数据准备不修改系统剪贴板；原图按需从共享资源读取，导出文件由拖动生命周期管理
+dragdrop_tests.rs[TU4S]: F:验证 OLE 文本、图片和文件拖动格式能保留 Unicode 及载荷 | R:code:src/windows/dragdrop.rs | A:- | S:-
+execution.rs[AU8M]: F:执行统一结果动作和插件回调，处理设置启动、历史更新、失败反馈和自动粘贴 | R:code:src/windows/launch.rs,code:src/windows/paste.rs,code:src/windows/query.rs | A:execute_entry,execution_finished,plugin_executed | S:按执行 ID 关联异步完成，成功后才记录应用使用；适用的复制动作完成后才转交粘贴
+icons.rs[IU5M]: F:从目标或 Shell 应用提取 Windows 图标并用 WIC 重采样 | R:code:src/windows/rows.rs,code:src/windows/query.rs | A:load,load_scaled,clear_thread_cache | S:-
+input.rs[IU4T]: F:提供 Win32 输入长度限制与结束当前 IMM32 组合的入口 | R:code:src/windows/messages.rs,code:src/windows/editor/ime.rs | A:MAX_LENGTH,complete_composition | S:-
+item_menu.rs[EU8L]: F:构建自绘结果、范围、状态及确认菜单，管理键鼠导航和动画生命周期 | R:code:src/windows/scope.rs,code:src/windows/execution.rs,code:src/windows/accessibility/tree.rs,code:src/windows/animation.rs | A:Menu | S:确认菜单独立于初始动作选取；范围 Alt 导航在按键释放后提交选项
+launch.rs[IB5T]: F:为 Shell 打开与外部进程启动提供后台任务入口 | R:code:src/windows/execution.rs,code:src/windows.rs | A:Task,start | S:-
+layout.rs[KU6M]: F:用 DPI 和屏幕工作区计算搜索栏、面板最小行数及窗口边界 | R:code:src/windows.rs,code:src/windows/rows.rs | A:Layout,px | S:富文本的最小高度可超过设置行数，但仍受屏幕工作区限制
+messages.rs[EU9L]: F:作为宿主窗口过程分派绘制、键鼠、IME、DPI、IPC、热键、计时器和 UIA 请求 | R:code:src/windows.rs,code:src/windows/editor/mod.rs,code:src/windows/accessibility.rs,code:src/history/control.rs | A:window_proc | S:DWM 保留窗口框架同时抑制主题非客户区绘制；WM_COPYDATA 分派通用胶囊与历史更新
+paste.rs[IU8L]: F:捕获唤出前窗口与输入焦点并在合法恢复目标后发送一次 Ctrl+V | R:code:src/windows/execution.rs,code:src/windows.rs | A:Target,run | S:校验窗口、进程、焦点及激活代次；目标变化或按键仍按下时取消，防止粘贴到意外窗口
+picture_viewer.rs[EU6M]: F:创建不抢焦点的原图预览窗口并异步加载符合屏幕的图像 | R:code:src/image_cache.rs,code:src/windows/gfx/window.rs,code:src/windows/rows.rs | A:CLOSE | S:键盘焦点保留在启动器，关闭预览使后台任务跳过后续工作
+plugin_selection.rs[IU6M]: F:根据插件快捷键选择范围，或获取唤出前窗口的选中文本作为预填 | R:code:src/hotkey/registry.rs,code:src/windows/scope.rs | A:start_plugin_selection,toggle_plugin_scope | S:复制必须来自捕获的目标窗口；通过剪贴板更新检测避免复用旧内容
+presentation.rs[DU6M]: F:计算结果高亮和路径缩短，并提供反馈条、空结果提示与重试操作 | R:code:src/windows/render.rs,code:src/windows/query.rs | A:literal_ranges,compact_path | S:高亮把小写匹配映回原文本 UTF-16 范围，避免破坏 Unicode 边界
+query.rs[AB9L]: F:建立每次查询的路由和作用域上下文，派发来源并消费异步结果、缓存和状态事件 | R:code:src/providers.rs,code:src/windows.rs,code:src/plugins.rs,code:src/windows/scope.rs | A:Route,Model,request_search,drain_events | S:新代次取消旧任务；同上下文可保留旧呈现，但插件回调标识须由当前代次重新提供
+render.rs[EU8L]: F:组合绘制搜索框、候选、文本面板、空态和反馈的原生画面 | R:code:src/windows/rows.rs,code:src/windows/gfx/window.rs,code:src/windows/backdrop.rs,code:src/windows/presentation.rs | A:paint | S:退出动画复用最后组成的场景，避免按清空后的输入状态重绘
+rows.rs[EU8L]: F:测量和绘制变高候选、标题、图像与文本面板，调度可见行缩略图 | R:code:src/windows/rows/measure.rs,code:src/list.rs,code:src/windows/render.rs,code:src/image_cache.rs | A:Measurements,PreviewRequest,reflow_rows,queue_visible_previews | S:缩略图按显示边界解码，避免使用未经约束的图片元数据尺寸分配
+scope.rs[AU7M]: F:维护当前搜索范围、可用来源、切换控件和顶栏状态胶囊 | R:code:src/scope_menu.rs,code:src/windows/query.rs,code:src/windows/item_menu.rs,code:src/windows.rs | A:Scope,set_scope,available_scopes | S:来源可用性由配置和目录共同决定；独立绘制及命中检测适配长范围名称
+scope_keys.rs[IU7M]: F:在前台截获范围数字快捷键，协调 Alt 预览、输入法状态与窗口消息 | R:code:src/windows/scope.rs,code:src/windows/messages.rs,code:src/windows/item_menu.rs | A:Hook,SELECT_SCOPE,ALT_PREVIEW_TIMER | S:钩子只读取路由标记并投递消息；组合输入或旧定时器不能意外重新打开预览
+startup.rs[IC5T]: F:同步当前用户 Run 注册表中的 MiniLauncher 登录启动项目 | R:code:src/windows/bootstrap.rs | A:sync | S:只拥有 MiniLauncher 键值，命令引用当前 EXE 并静默启动
+text_panel.rs[AU8M]: F:协调富文本结果的块布局、焦点、拖选、滚动与延迟来源更新 | R:code:src/windows/text_panel/layout.rs,code:src/windows/text_panel/view.rs,code:src/windows/rows.rs,code:src/windows/query.rs | A:Panels | S:交互留在宿主；按块 ID 复用有效焦点和选择，延迟更新按来源保留最新一条
+text_search.rs[AU6T]: F:从文本结果的只读载荷填充宿主搜索并回到综合范围 | R:code:src/drag_data.rs,code:src/windows/query.rs,code:src/windows/item_menu.rs | A:source,search_entry_text | S:插件文本走 prepare_drag，不触发执行或剪贴板写入；返回内容受查询代次约束
+theme.rs[IU5S]: F:读取 Windows 强调色与外观并区分颜色、字体和材质更新 | R:code:src/windows.rs,code:src/windows/backdrop.rs | A:Appearance,Changes,accent,mix | S:强调色变化不需要重建字体与背景材质
+tooltip.rs[IU4S]: F:通过原生延迟悬浮提示展示被缩短的路径或来源名称 | R:code:src/windows/scope.rs,code:src/windows/rows.rs | A:Tooltip | S:-
+tray.rs[IU5T]: F:注册、更新和注销宿主托盘图标，显示快捷键与运行错误 | R:code:src/windows/bootstrap.rs,code:src/windows/messages.rs | A:Icon | S:-
+tray_popup.rs[EU6L]: F:渲染并操控独立的宿主托盘菜单，提交打开、设置、重载和退出命令 | R:code:src/windows/tray.rs,code:src/windows/gfx/window.rs,code:src/windows/theme.rs,code:src/windows/messages.rs | A:OPEN,SETTINGS,RELOAD,QUIT | S:启动器隐藏时仍可使用，弹窗自持状态并与候选菜单分开
+
+===D:/Project/my/MiniLauncher/src/windows/accessibility/===
+nullable.rs[IU5S]: F:修适 windows-rs COM 投影的可空 UIA 接口输出 | R:code:src/windows/accessibility/tree.rs | A:install | S:只将对应 E_NOTIMPL 哨兵改成 S_OK/null；其他 HRESULT 保留
+tree.rs[IU7L]: F:基于不可变视图快照实现 UI Automation 属性、树导航及选中和执行 | R:code:src/windows/accessibility.rs,code:src/windows/accessibility/nullable.rs | A:Tree,Node,ACTION | S:COM 访问不直接修改窗口状态；动作投递回窗口线程并用视图版本拒绝过期节点
+
+===D:/Project/my/MiniLauncher/src/windows/editor/===
+ime.rs[IU7M]: F:处理 IMM32 组成、最终提交与候选窗定位，生成预编辑查询和布局文本 | R:code:src/windows/editor/mod.rs,code:src/windows/editor/layout.rs | A:ImeHandler,ImeAction | S:预编辑取代当前选区但不直接提交文档；查询规范化分隔符时保留字面撇号
+layout.rs[IU6M]: F:管理 DirectWrite 输入布局，提供位置、范围和鼠标命中测试 | R:code:src/windows/editor/mod.rs,code:src/windows/editor/selection.rs | A:EditorLayout,CaretBounds | S:相同布局复用原生对象，组成文本或尺寸变化使缓存失效；偏移使用 UTF-16
+mod.rs[AU8L]: F:编排原生搜索编辑器的文字、选区、IME、剪贴板图片附件和渲染 | R:code:src/windows/editor/ime.rs,code:src/windows/editor/model.rs,code:src/windows/editor/layout.rs,code:src/input_attachment.rs | A:Editor,KeyResult,query_input,paste | S:图片标记与文件引用一起参与编辑和撤销；清除附件标记后不再把图片随查询发送
+model.rs[DU7L]: F:维护输入文字、光标偏移、编辑命令、历史快照和行数上限 | R:code:src/windows/editor/selection.rs,code:src/windows/editor/mod.rs | A:TextModel,UndoManager,EnterAction | S:文本用 UTF-8 存储，选区和 DirectWrite 偏移用 UTF-16；最多四可见行
+selection.rs[KU5M]: F:用 UTF-16 光标和锚点处理鼠标选区、词边界及中英文导航 | R:code:src/windows/editor/model.rs,code:src/windows/editor/layout.rs | A:Selection,find_word_boundaries,find_word_left,find_word_right | S:-
+view.rs[IU5S]: F:绘制原生编辑器的文本、选区、插入光标和输入法组合反馈 | R:code:src/windows/editor/layout.rs,code:src/windows/editor/mod.rs | A:EditorView | S:-
+
+===D:/Project/my/MiniLauncher/src/windows/gfx/===
+benchmark.rs[TP4S]: F:通过隐形窗口测量原生图形与文字布局的资源开销 | R:code:src/windows/gfx/device.rs,code:scripts/measure-render-memory.ps1 | A:- | S:基准需要显式执行且不显示 HWND
+device.rs[RU8M]: F:建立共享 D3D/D2D 设备、画刷缓存及设备丢失协调 | R:code:src/windows/gfx/window.rs,code:src/windows/gfx/surface.rs | A:GfxDevice | S:图形设备按窗口线程共享，画刷受设备上下文和设备生命周期约束
+image.rs[IU6M]: F:转换 HICON 与像素图并维护 Direct2D 位图上传 | R:code:src/windows/gfx/device.rs,code:src/clipboard_image.rs | A:BitmapImage,ImageRenderer | S:像素上传进行预乘；设备更换后从共享源重建上传
+mod.rs[CU4T]: F:导出原生窗口渲染所需的设备、表面、文本、图像和形状组件 | R:code:src/windows/gfx/window.rs,code:src/windows/render.rs | A:- | S:-
+shapes.rs[IU4T]: F:提供 Direct2D 颜色转换、填充、描边、横线及 RAII 裁剪 | R:code:src/windows/gfx/mod.rs | A:colorref_to_d2d,ClipGuard | S:画刷和 Clear 使用直通 RGBA，由 Direct2D 针对目标进行预乘
+surface.rs[RU7M]: F:管理 HWND 的 DXGI 交换链、DComp 视觉、D2D 目标与读回 | R:code:src/windows/gfx/window.rs,code:src/windows/gfx/device.rs | A:CompositionSurface | S:尺寸或 DPI 改变时更新目标资源；打印读回走独立路径
+text.rs[IU7L]: F:创建 DirectWrite 字体角色、布局、文本测量、高亮和受限绘制缓存 | R:code:src/windows/editor/layout.rs,code:src/windows/rows.rs | A:TextEngine,FontRole,hit_test_range | S:缓存同时限制布局条数与保留文本字节，具有格式差异的布局不会共用
+window.rs[RU7M]: F:管理每个 HWND 的独立合成目标、绘制和设备恢复 | R:code:src/windows/gfx/device.rs,code:src/windows/gfx/surface.rs | A:WindowRenderer | S:共享设备失效要求各窗口重建自己的表面，挂起可释放窗口目标
+
+===D:/Project/my/MiniLauncher/src/windows/rows/===
+measure.rs[KP6M]: F:缓存可变高度行的原生副标题、正文和面板测量 | R:code:src/windows/rows.rs,code:src/windows/gfx/text.rs | A:Measurements | S:键包含文字、宽度、字体及 DPI；限制条数和缓存文本体积
+
+===D:/Project/my/MiniLauncher/src/windows/text_panel/===
+benchmark.rs[TU4M]: F:用隐形窗口对富文本列表的布局和控件生命周期采样 | R:code:src/windows/text_panel.rs,code:scripts/measure-text-panels.py | A:- | S:统计耗时而不设时限断言
+layout.rs[KU6M]: F:计算多个文本块的列布局、面板容量及标题、内容和重试按钮命中区 | R:code:src/result/text_panel.rs,code:src/windows/text_panel.rs,code:src/windows/rows.rs | A:Geometry,Hit | S:就绪及有正文的加载状态共享头部布局，专门为状态和重试留出空间
+view.rs[IU7M]: F:用 DirectWrite 绘制并交互单块面板正文，维护选区、滚动和布局 | R:code:src/windows/text_panel.rs,code:src/windows/gfx/text.rs | A:TextView | S:更新保留仍有效的 UTF-16 选区及滚动位置，替换正文会清除失效选区
