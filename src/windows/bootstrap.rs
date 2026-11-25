@@ -338,7 +338,7 @@ pub fn run() -> Result<(), String> {
             state.show();
         }
         let mut message: MSG = zeroed();
-        loop {
+        let result = loop {
             // Wait on animation frames and messages together. Unlike WM_TIMER,
             // the frame signal is not delayed by queued provider/icon updates.
             let handle = state.frame_clock.handle;
@@ -351,7 +351,10 @@ pub fn run() -> Result<(), String> {
                 MWMO_INPUTAVAILABLE,
             );
             if result == WAIT_FAILED {
-                break;
+                let error = std::io::Error::last_os_error();
+                SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
+                DestroyWindow(hwnd);
+                break Err(format!("MsgWaitForMultipleObjectsEx failed: {error}"));
             }
             if count != 0 && result == WAIT_OBJECT_0 {
                 state.animate();
@@ -369,11 +372,11 @@ pub fn run() -> Result<(), String> {
                 DispatchMessageW(&message);
             }
             if message.message == WM_QUIT {
-                break;
+                break Ok(());
             }
-        }
+        };
         drop(state);
         let _ = history_thread.join();
-        Ok(())
+        result
     }
 }

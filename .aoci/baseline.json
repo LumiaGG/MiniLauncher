@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-21T06:27:20Z",
-  "updated_at": "2026-11-21T06:59:30Z",
+  "updated_at": "2026-11-25T09:42:22Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -70,9 +70,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "8e4e33a7eab936192bd301bb7ae3799eeda09600c94af8952aab6939f33d2578",
-      "size": 62549,
-      "normalized_sha256": "8e4e33a7eab936192bd301bb7ae3799eeda09600c94af8952aab6939f33d2578"
+      "sha256": "ea96d068581f6910e9d56284ba86bb6d703ba36872bff9a2e7bb2425b527b617",
+      "size": 62774,
+      "normalized_sha256": "ea96d068581f6910e9d56284ba86bb6d703ba36872bff9a2e7bb2425b527b617"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -1410,9 +1410,9 @@
     },
     "src/windows.rs": {
       "role": "index",
-      "sha256": "0c36d76487dabe13fde79fda77ddb2018af56ed20c97ce62e490d6f5d4d97096",
-      "size": 46111,
-      "normalized_sha256": "8b1f99b6acc21496c28d95bb926d1c01c853514845c97dbf68f141565e546e95"
+      "sha256": "7d56224bd4d5d8378c5ec244bdee7a1f70902632f12236686eb8ae0c7a58c151",
+      "size": 46205,
+      "normalized_sha256": "685db80ba25228e3741207fddfd6aeb8808a892901a1d79ce9f885f532d8b6bc"
     },
     "src/windows/accessibility.rs": {
       "role": "index",
@@ -1446,9 +1446,9 @@
     },
     "src/windows/bootstrap.rs": {
       "role": "index",
-      "sha256": "3bf29c4fd92b8a62b89d11294c698ed2c219eccfa22e2867bdba19e772889191",
-      "size": 15247,
-      "normalized_sha256": "bdb0237d076f576df363394e38fcb908524b81a4bc2bca68e6a84964579e7777"
+      "sha256": "f00593152e147ec06085702bbf6174dcc9484183b3c89b18441869b3a0adf04b",
+      "size": 15488,
+      "normalized_sha256": "456124f8cef52e0ec8cb8f9419379fce0be55cd1b6d8d83a3ecd40bec4edc47d"
     },
     "src/windows/buffer.rs": {
       "role": "index",
@@ -1602,9 +1602,9 @@
     },
     "src/windows/messages.rs": {
       "role": "index",
-      "sha256": "71aa72490f7384e9796b235780d6b9fe80cd1f6d701dd3ea8d8a6c689d2478e2",
-      "size": 40980,
-      "normalized_sha256": "ab01ea0688752b4129ee5db54ad289f9bacf9931e9df6d18ced523c82a850b5f"
+      "sha256": "ec0429cc5b3c1eae4cd408082c84edcfc8551f2abaabaf173f0e3d9ed1dfc234",
+      "size": 41694,
+      "normalized_sha256": "83e9e92287da2b015e698d766d0f67bd451280ca07195c8e6263bd83f67c7514"
     },
     "src/windows/paste.rs": {
       "role": "index",
@@ -1674,9 +1674,9 @@
     },
     "src/windows/text_panel.rs": {
       "role": "index",
-      "sha256": "f3cc832ac242b48cdcb9ff9e127eee315e298b5ce58eb06d2e2cf8f5024078e3",
-      "size": 13150,
-      "normalized_sha256": "f3cc832ac242b48cdcb9ff9e127eee315e298b5ce58eb06d2e2cf8f5024078e3"
+      "sha256": "f1f3335cca96924057a0ff7c7570c34f8dfe0c1d354388cb05e61aa1ee71a603",
+      "size": 13252,
+      "normalized_sha256": "f1f3335cca96924057a0ff7c7570c34f8dfe0c1d354388cb05e61aa1ee71a603"
     },
     "src/windows/text_panel/benchmark.rs": {
       "role": "index",

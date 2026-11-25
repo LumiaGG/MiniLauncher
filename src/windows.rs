@@ -638,18 +638,18 @@ impl State {
         );
     }
     unsafe fn hide(&mut self) {
-        self.cancel_alt_preview();
         // Deactivation can arrive through both WM_ACTIVATE and WM_ACTIVATEAPP.
         // Keep the original deadline when the same dismissal is requested again.
-        if self.closing.is_some() {
+        if self.closing.is_some() || IsWindowVisible(self.hwnd) == 0 {
             return;
         }
+        self.cancel_alt_preview();
         // Dismiss from the currently displayed geometry. Finishing an opening
         // or height tween here would visibly snap to its endpoint first.
         self.frame_clock.stop();
         self.opening = None;
         self.height_animation = None;
-        if IsWindowVisible(self.hwnd) != 0 && animations_enabled() {
+        if animations_enabled() {
             let mut rect: RECT = zeroed();
             GetWindowRect(self.hwnd, &mut rect);
             self.closing = Some(animation::Tween::exit(
@@ -681,12 +681,13 @@ impl State {
         self.finish_animations();
     }
     unsafe fn finish_hide(&mut self) {
+        let _hide = messages::HideDispatchGuard::new(self.hwnd);
         if let Some(tooltip) = &self.tooltip { tooltip.hide(); }
         self.frame_clock.stop();
         self.finish_menu_animations();
-        // Keep closing set through SW_HIDE's synchronous activation messages.
+        // SW_HIDE synchronously dispatches focus and activation messages.
         ShowWindow(self.hwnd, SW_HIDE);
-        self.closing = None;
+        self.editor.set_focused(false);
         // Releasing results, panel state and GPU resources can be expensive.
         // Preserve the composed scene throughout the exit and clean up offscreen.
         self.query.context = None;
@@ -696,12 +697,13 @@ impl State {
         self.query.groups = Groups::default();
         self.viewport.reset(0, self.visible_rows);
         self.accessibility.hide();
-        self.panels.clear(self.hwnd);
+        self.panels.reset();
         self.scope = scope::Scope::All;
         self.previews.clear();
         self.d2d_icons.clear();
         self.row_measurements.clear();
         self.renderer.borrow_mut().suspend();
+        self.closing = None;
     }
     fn selection_top(&self) -> i32 {
         self.row_top() + self.viewport.row_top(self.viewport.selected)

@@ -1,5 +1,24 @@
 //! Win32 callbacks dispatch into the application components.
 use super::*;
+use std::cell::Cell;
+
+thread_local! {
+    static HIDING_WINDOW: Cell<HWND> = const { Cell::new(null_mut()) };
+}
+
+pub(super) struct HideDispatchGuard(HWND);
+
+impl HideDispatchGuard {
+    pub(super) fn new(hwnd: HWND) -> Self {
+        Self(HIDING_WINDOW.with(|window| window.replace(hwnd)))
+    }
+}
+
+impl Drop for HideDispatchGuard {
+    fn drop(&mut self) {
+        HIDING_WINDOW.with(|window| window.set(self.0));
+    }
+}
 
 // Undocumented themed caption/frame paint messages, also suppressed by SDL for
 // borderless windows: https://github.com/libsdl-org/SDL/blob/main/src/video/windows/SDL_windowsevents.c
@@ -26,6 +45,11 @@ pub(super) unsafe extern "system" fn window_proc(
     }
     if message == WM_NCACTIVATE {
         return DefWindowProcW(hwnd, message, wparam, -1);
+    }
+    // Hiding and releasing the scene can synchronously call back into this HWND
+    // while its State is already borrowed by finish_hide.
+    if HIDING_WINDOW.with(|window| window.get() == hwnd) {
+        return DefWindowProcW(hwnd, message, wparam, lparam);
     }
     let pointer = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut State;
     if pointer.is_null() {

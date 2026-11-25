@@ -39,9 +39,14 @@ impl Panels {
     }
 
     pub unsafe fn clear(&mut self, parent: HWND) {
-        if self.focused() {
+        let restore_focus = self.focused();
+        self.reset();
+        if restore_focus {
             SetFocus(parent);
         }
+    }
+
+    pub fn reset(&mut self) {
         self.views.clear();
         self.visible.clear();
         self.deferred.clear();

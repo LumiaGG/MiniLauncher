@@ -292,7 +292,7 @@ scope_menu.rs[DC7M]: F:从可用来源和持久偏好构成范围菜单并校验
 search.rs[KB8M]: F:匹配应用名、拼音和首字母并按使用记录、置顶与文字匹配打分 | R:code:src/app_index.rs,code:src/result.rs,code:src/history.rs,code:src/calculator.rs | A:query,query_cancellable,pin_query,url_encode | S:置顶和移除只作用于应用；可取消的后台评分会在代次变化时提早退出
 storage.rs[PD8L]: F:选择便携或用户数据根并在重启时执行显式迁移、冲突备份和路径重写 | R:code:src/config.rs,code:settings-gui/src/gui.rs | A:data_dir,initialize,request_mode,DATA_DIR_ENV | S:安装目录的 selector 独立于数据根；进程内将活跃根固定，新的便携安装不自动导入 APPDATA，迁移保留源目录
 web_search.rs[DB6S]: F:校验网页引擎配置、解析独占关键词并构建 URL 动作和综合兜底 | R:code:src/providers.rs,code:settings-gui/src/gui/page_model.rs,code:src/search.rs | A:WebSearchSettings,Engine | S:查询替换使用 URL 编码；文件搜索关键词参与冲突检查
-windows.rs[AU9L]: F:管理启动器 Win32 消息与状态，协调窗口、输入、来源、插件胶囊和 UI 事件 | R:code:src/windows/bootstrap.rs,code:src/windows/input.rs,code:src/windows/rows.rs,code:src/providers.rs,code:src/windows/execution.rs | A:State,parse_status_capsule | S:状态胶囊按通用 WM_COPYDATA 契约路由；异步结果用代次与 UI 状态隔离，避免过期搜索污染当前窗口
+windows.rs[AU9L]: F:管理启动器 Win32 状态，协调窗口、输入、来源、插件胶囊和 UI 事件 | R:code:src/windows/messages.rs,code:src/windows/bootstrap.rs,code:src/windows/text_panel.rs,code:src/providers.rs,code:src/windows/execution.rs | A:State,parse_status_capsule | S:状态胶囊走通用 WM_COPYDATA；查询代次隔离迟到结果；隐藏清理期间阻止窗口过程重新借用状态，清除面板时不请求焦点
 
 ===D:/Project/my/MiniLauncher/src/app_index/===
 shell_apps.rs[IB5S]: F:通过 COM AppsFolder 枚举已注册的 Store 与 Shell 应用并封装成条目 | R:code:src/app_index.rs,code:src/result.rs | A:entries | S:-
@@ -319,7 +319,7 @@ text_panel.rs[CE7S]: F:定义插件文本面板布局、状态、选择能力及
 accessibility.rs[IU6T]: F:同步真实窗口的结果、状态、边界与焦点到 UI Automation 树 | R:code:src/windows/accessibility/tree.rs,code:src/windows.rs | A:sync_accessibility | S:-
 animation.rs[RU6M]: F:驱动窗口进出与尺寸过渡的计时器和插值 | R:code:src/windows.rs | A:Tween,FrameClock | S:只在过渡期间启动帧时钟，常规消息不重置节奏
 backdrop.rs[IU5T]: F:适配 DWM Mica/Acrylic 与弹窗非客户区消息，选择实色或透明背景 | R:code:src/windows.rs,code:src/windows/render.rs | A:apply,apply_popup,background | S:-
-bootstrap.rs[EU8M]: F:启动宿主 Win32 消息循环、初始化 OLE/渲染并接线搜索和插件后台工作者 | R:code:src/windows.rs,code:src/windows/config_watch.rs,code:src/plugins.rs,code:src/everything.rs | A:run | S:PerMonitorV2 在窗口创建前设置；已有单实例时交由现有窗口处理
+bootstrap.rs[EU8M]: F:启动宿主 Win32 消息循环、初始化 OLE 与渲染并接线搜索和插件工作线程 | R:code:src/windows.rs,code:src/windows/config_watch.rs,code:src/plugins.rs,code:src/everything.rs | A:run | S:PerMonitorV2 在窗口创建前设置；已有单实例时交由现有窗口处理；等待失败先捕获 Win32 错误再清除窗口状态与退出
 buffer.rs[RP4T]: F:跨绘制帧和尺寸动画复用 GDI 内存 DC 与 DIB | R:code:src/windows/render.rs | A:Buffer | S:-
 config_watch.rs[RC6T]: F:监听配置目录变化并在工作线程预加载配置及插件目录 | R:code:src/config.rs,code:src/plugin_catalog.rs,code:src/windows/bootstrap.rs | A:Watcher,Prepared | S:监听随 stop 句柄结束并回收工作线程
 drag_image.rs[IU5M]: F:以可见行内容创建鼠标跟随的原生拖拽图像悬浮层 | R:code:src/windows/dragdrop.rs,code:src/windows/rows.rs | A:snapshot,Overlay,follow,hide | S:构造拖动预览只使用可见内容，不读取原始图片
@@ -331,7 +331,7 @@ input.rs[IU4T]: F:提供 Win32 输入长度限制与结束当前 IMM32 组合的
 item_menu.rs[EU8L]: F:构建自绘结果、范围、状态及确认菜单，管理键鼠导航和动画生命周期 | R:code:src/windows/scope.rs,code:src/windows/execution.rs,code:src/windows/accessibility/tree.rs,code:src/windows/animation.rs | A:Menu | S:确认菜单独立于初始动作选取；范围 Alt 导航在按键释放后提交选项
 launch.rs[IB5T]: F:为 Shell 打开与外部进程启动提供后台任务入口 | R:code:src/windows/execution.rs,code:src/windows.rs | A:Task,start | S:-
 layout.rs[KU6M]: F:用 DPI 和屏幕工作区计算搜索栏、面板最小行数及窗口边界 | R:code:src/windows.rs,code:src/windows/rows.rs | A:Layout,px | S:富文本的最小高度可超过设置行数，但仍受屏幕工作区限制
-messages.rs[EU9L]: F:作为宿主窗口过程分派绘制、键鼠、IME、DPI、IPC、热键、计时器和 UIA 请求 | R:code:src/windows.rs,code:src/windows/editor/mod.rs,code:src/windows/accessibility.rs,code:src/history/control.rs | A:window_proc | S:DWM 保留窗口框架同时抑制主题非客户区绘制；WM_COPYDATA 分派通用胶囊与历史更新
+messages.rs[EU9L]: F:分派宿主窗口的绘制、键鼠、IME、DPI、IPC、热键、计时器和 UIA 请求 | R:code:src/windows.rs,code:src/windows/editor/mod.rs,code:src/windows/accessibility.rs,code:src/history/control.rs | A:window_proc,HideDispatchGuard | S:隐藏清理期间同 HWND 的重入消息在获取可变状态前走默认处理；DWM 保留窗口框架；WM_COPYDATA 分派通用胶囊与历史更新
 paste.rs[IU8L]: F:捕获唤出前窗口与输入焦点并在合法恢复目标后发送一次 Ctrl+V | R:code:src/windows/execution.rs,code:src/windows.rs | A:Target,run | S:校验窗口、进程、焦点及激活代次；目标变化或按键仍按下时取消，防止粘贴到意外窗口
 picture_viewer.rs[EU6M]: F:创建不抢焦点的原图预览窗口并异步加载符合屏幕的图像 | R:code:src/image_cache.rs,code:src/windows/gfx/window.rs,code:src/windows/rows.rs | A:CLOSE | S:键盘焦点保留在启动器，关闭预览使后台任务跳过后续工作
 plugin_selection.rs[IU6M]: F:根据插件快捷键选择范围，或获取唤出前窗口的选中文本作为预填 | R:code:src/hotkey/registry.rs,code:src/windows/scope.rs | A:start_plugin_selection,toggle_plugin_scope | S:复制必须来自捕获的目标窗口；通过剪贴板更新检测避免复用旧内容
@@ -342,7 +342,7 @@ rows.rs[EU8L]: F:测量和绘制变高候选、标题、图像与文本面板，
 scope.rs[AU7M]: F:维护当前搜索范围、可用来源、切换控件和顶栏状态胶囊 | R:code:src/scope_menu.rs,code:src/windows/query.rs,code:src/windows/item_menu.rs,code:src/windows.rs | A:Scope,set_scope,available_scopes | S:来源可用性由配置和目录共同决定；独立绘制及命中检测适配长范围名称
 scope_keys.rs[IU7M]: F:在前台截获范围数字快捷键，协调 Alt 预览、输入法状态与窗口消息 | R:code:src/windows/scope.rs,code:src/windows/messages.rs,code:src/windows/item_menu.rs | A:Hook,SELECT_SCOPE,ALT_PREVIEW_TIMER | S:钩子只读取路由标记并投递消息；组合输入或旧定时器不能意外重新打开预览
 startup.rs[IC5T]: F:同步当前用户 Run 注册表中的 MiniLauncher 登录启动项目 | R:code:src/windows/bootstrap.rs | A:sync | S:只拥有 MiniLauncher 键值，命令引用当前 EXE 并静默启动
-text_panel.rs[AU8M]: F:协调富文本结果的块布局、焦点、拖选、滚动与延迟来源更新 | R:code:src/windows/text_panel/layout.rs,code:src/windows/text_panel/view.rs,code:src/windows/rows.rs,code:src/windows/query.rs | A:Panels | S:交互留在宿主；按块 ID 复用有效焦点和选择，延迟更新按来源保留最新一条
+text_panel.rs[AU8L]: F:协调富文本结果的块布局、焦点、拖选、滚动及延迟更新 | R:code:src/windows/text_panel/layout.rs,code:src/windows/text_panel/view.rs,code:src/windows/rows.rs,code:src/windows/query.rs,code:src/windows.rs | A:Panels,Panels::clear,Panels::reset | S:按块 ID 复用有效焦点与选择，延迟更新每来源仅保留最新一条；隐藏时调用 reset 且不恢复宿主焦点
 text_search.rs[AU6T]: F:从文本结果的只读载荷填充宿主搜索并回到综合范围 | R:code:src/drag_data.rs,code:src/windows/query.rs,code:src/windows/item_menu.rs | A:source,search_entry_text | S:插件文本走 prepare_drag，不触发执行或剪贴板写入；返回内容受查询代次约束
 theme.rs[IU5S]: F:读取 Windows 强调色与外观并区分颜色、字体和材质更新 | R:code:src/windows.rs,code:src/windows/backdrop.rs | A:Appearance,Changes,accent,mix | S:强调色变化不需要重建字体与背景材质
 tooltip.rs[IU4S]: F:通过原生延迟悬浮提示展示被缩短的路径或来源名称 | R:code:src/windows/scope.rs,code:src/windows/rows.rs | A:Tooltip | S:-
