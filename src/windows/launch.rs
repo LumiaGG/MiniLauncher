@@ -6,6 +6,7 @@ use std::{
 use windows::{
     core::{Interface, BSTR},
     Win32::{
+        Foundation::{RPC_E_DISCONNECTED, RPC_E_SERVER_DIED, RPC_E_SERVER_DIED_DNE},
         System::{
             Com::{CoCreateInstance, IServiceProvider, CLSCTX_LOCAL_SERVER},
             Variant::VARIANT,
@@ -55,6 +56,10 @@ pub fn start(events: Sender<UiEvent>, hwnd: usize) -> Sender<(u64, Task)> {
     let (sender, receiver) = mpsc::channel::<(u64, Task)>();
     std::thread::spawn(move || unsafe {
         let initialized = CoInitializeEx(null(), COINIT_APARTMENTTHREADED as u32);
+        let mut shell = None;
+        if initialized >= 0 {
+            shell = desktop_shell().ok();
+        }
         while let Ok((id, task)) = receiver.recv() {
             let result = if initialized < 0 {
                 Err(format!("无法初始化启动线程：0x{:08X}", initialized as u32))
@@ -71,35 +76,57 @@ pub fn start(events: Sender<UiEvent>, hwnd: usize) -> Sender<(u64, Task)> {
                         target,
                         verb,
                         arguments,
-                    } => open(&target, &verb, arguments.as_deref()),
+                    } => open(&mut shell, &target, &verb, arguments.as_deref()),
                 }
             };
             send_event(&events, hwnd, UiEvent::Launched { id, result });
         }
         if initialized >= 0 {
+            drop(shell);
             CoUninitialize();
         }
     });
     sender
 }
 
-unsafe fn open(target: &str, verb: &str, arguments: Option<&str>) -> Result<(), String> {
+unsafe fn open(
+    cached_shell: &mut Option<IShellDispatch2>,
+    target: &str,
+    verb: &str,
+    arguments: Option<&str>,
+) -> Result<(), String> {
     // Execute inside the desktop Shell so new apps are outside the launcher's process tree.
     if verb == "open" {
-        if let Ok(shell) = desktop_shell() {
+        let mut retry = cached_shell.is_some();
+        loop {
+            if cached_shell.is_none() {
+                *cached_shell = desktop_shell().ok();
+            }
+            let Some(shell) = cached_shell.as_ref() else {
+                break;
+            };
             let directory = std::env::current_dir()
                 .ok()
                 .and_then(|path| path.to_str().map(VARIANT::from))
                 .unwrap_or_default();
-            return shell
-                .ShellExecute(
-                    &BSTR::from(target),
-                    &arguments.map(VARIANT::from).unwrap_or_default(),
-                    &directory,
-                    &VARIANT::from(verb),
-                    &VARIANT::from(SW_SHOWNORMAL),
-                )
-                .map_err(|error| error.to_string());
+            let Err(error) = shell.ShellExecute(
+                &BSTR::from(target),
+                &arguments.map(VARIANT::from).unwrap_or_default(),
+                &directory,
+                &VARIANT::from(verb),
+                &VARIANT::from(SW_SHOWNORMAL),
+            ) else {
+                return Ok(());
+            };
+            let disconnected = matches!(error.code(), RPC_E_DISCONNECTED | RPC_E_SERVER_DIED_DNE);
+            if disconnected || error.code() == RPC_E_SERVER_DIED {
+                *cached_shell = None;
+            }
+            // A server that died mid-call may already have launched the app.
+            if !retry || !disconnected {
+                return Err(error.to_string());
+            }
+            retry = false;
         }
     }
 
