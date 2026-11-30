@@ -8,7 +8,7 @@ use windows::{
     Win32::{
         Foundation::{RPC_E_DISCONNECTED, RPC_E_SERVER_DIED, RPC_E_SERVER_DIED_DNE},
         System::{
-            Com::{CoCreateInstance, IServiceProvider, CLSCTX_LOCAL_SERVER},
+            Com::{CoCreateInstance, IDispatch, IServiceProvider, CLSCTX_LOCAL_SERVER},
             Variant::VARIANT,
         },
         UI::Shell::{
@@ -28,9 +28,11 @@ unsafe fn desktop_shell() -> windows::core::Result<IShellDispatch2> {
     let desktop = windows.FindWindowSW(&empty, &empty, SWC_DESKTOP, &mut 0, SWFO_NEEDDISPATCH)?;
     let services: IServiceProvider = desktop.cast()?;
     let browser: IShellBrowser = services.QueryService(&SID_STopLevelBrowser)?;
-    let view: IShellFolderViewDual = browser
+    // The desktop view exposes its background automation object as IDispatch.
+    let background: IDispatch = browser
         .QueryActiveShellView()?
         .GetItemObject(SVGIO_BACKGROUND)?;
+    let view: IShellFolderViewDual = background.cast()?;
     view.Application()?.cast()
 }
 
