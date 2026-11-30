@@ -329,7 +329,7 @@ execution.rs[AU8M]: F:执行统一结果动作和插件回调，处理设置启�
 icons.rs[IU5M]: F:从目标或 Shell 应用提取 Windows 图标并用 WIC 重采样 | R:code:src/windows/rows.rs,code:src/windows/query.rs | A:load,load_scaled,clear_thread_cache | S:-
 input.rs[IU4T]: F:提供 Win32 输入长度限制与结束当前 IMM32 组合的入口 | R:code:src/windows/messages.rs,code:src/windows/editor/ime.rs | A:MAX_LENGTH,complete_composition | S:-
 item_menu.rs[EU8L]: F:构建自绘结果、范围、状态及确认菜单，管理键鼠导航和动画生命周期 | R:code:src/windows/scope.rs,code:src/windows/execution.rs,code:src/windows/accessibility/tree.rs,code:src/windows/animation.rs | A:Menu | S:确认菜单独立于初始动作选取；范围 Alt 导航在按键释放后提交选项
-launch.rs[IB5T]: F:为 Shell 打开与外部进程启动提供后台任务入口 | R:code:src/windows/execution.rs,code:src/windows.rs | A:Task,start | S:-
+launch.rs[IB5S]: F:在后台 COM 线程处理粘贴、Shell 打开和外部命令，向界面回报执行结果 | R:code:src/windows/execution.rs,code:src/windows.rs,code:src/windows/paste.rs | A:Task,start | S:普通打开交由桌面 Shell 以避免进程归入启动器；仅在获取桌面代理失败时回退，显式提权走本地 Shell。
 layout.rs[KU6M]: F:用 DPI 和屏幕工作区计算搜索栏、面板最小行数及窗口边界 | R:code:src/windows.rs,code:src/windows/rows.rs | A:Layout,px | S:富文本的最小高度可超过设置行数，但仍受屏幕工作区限制
 messages.rs[EU9L]: F:分派宿主窗口的绘制、键鼠、IME、DPI、IPC、热键、计时器和 UIA 请求 | R:code:src/windows.rs,code:src/windows/editor/mod.rs,code:src/windows/accessibility.rs,code:src/history/control.rs | A:window_proc,HideDispatchGuard | S:隐藏清理期间同 HWND 的重入消息在获取可变状态前走默认处理；DWM 保留窗口框架；WM_COPYDATA 分派通用胶囊与历史更新
 paste.rs[IU8L]: F:捕获唤出前窗口与输入焦点并在合法恢复目标后发送一次 Ctrl+V | R:code:src/windows/execution.rs,code:src/windows.rs | A:Target,run | S:校验窗口、进程、焦点及激活代次；目标变化或按键仍按下时取消，防止粘贴到意外窗口

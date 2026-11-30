@@ -3,10 +3,35 @@ use std::{
     ptr::null,
     sync::mpsc::{self, Sender},
 };
+use windows::{
+    core::{Interface, BSTR},
+    Win32::{
+        System::{
+            Com::{CoCreateInstance, IServiceProvider, CLSCTX_LOCAL_SERVER},
+            Variant::VARIANT,
+        },
+        UI::Shell::{
+            IShellBrowser, IShellDispatch2, IShellFolderViewDual, IShellWindows,
+            SID_STopLevelBrowser, ShellWindows, SVGIO_BACKGROUND, SWC_DESKTOP, SWFO_NEEDDISPATCH,
+        },
+    },
+};
 use windows_sys::Win32::{
     System::Com::*,
     UI::{Shell::*, WindowsAndMessaging::SW_SHOWNORMAL},
 };
+
+unsafe fn desktop_shell() -> windows::core::Result<IShellDispatch2> {
+    let windows: IShellWindows = CoCreateInstance(&ShellWindows, None, CLSCTX_LOCAL_SERVER)?;
+    let empty = VARIANT::default();
+    let desktop = windows.FindWindowSW(&empty, &empty, SWC_DESKTOP, &mut 0, SWFO_NEEDDISPATCH)?;
+    let services: IServiceProvider = desktop.cast()?;
+    let browser: IShellBrowser = services.QueryService(&SID_STopLevelBrowser)?;
+    let view: IShellFolderViewDual = browser
+        .QueryActiveShellView()?
+        .GetItemObject(SVGIO_BACKGROUND)?;
+    view.Application()?.cast()
+}
 
 pub enum Task {
     Paste {
@@ -46,25 +71,7 @@ pub fn start(events: Sender<UiEvent>, hwnd: usize) -> Sender<(u64, Task)> {
                         target,
                         verb,
                         arguments,
-                    } => {
-                        let target = wide(&target);
-                        let verb = wide(&verb);
-                        let arguments = arguments.map(|value| wide(&value));
-                        let mut info: SHELLEXECUTEINFOW = std::mem::zeroed();
-                        info.cbSize = std::mem::size_of::<SHELLEXECUTEINFOW>() as u32;
-                        // Finish Shell dispatch on this COM thread; suppress generic Shell error dialogs.
-                        info.fMask = SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI;
-                        info.lpVerb = verb.as_ptr();
-                        info.lpFile = target.as_ptr();
-                        info.lpParameters =
-                            arguments.as_ref().map_or(null(), |value| value.as_ptr());
-                        info.nShow = SW_SHOWNORMAL;
-                        if ShellExecuteExW(&mut info) != 0 {
-                            Ok(())
-                        } else {
-                            Err(std::io::Error::last_os_error().to_string())
-                        }
-                    }
+                    } => open(&target, &verb, arguments.as_deref()),
                 }
             };
             send_event(&events, hwnd, UiEvent::Launched { id, result });
@@ -74,4 +81,42 @@ pub fn start(events: Sender<UiEvent>, hwnd: usize) -> Sender<(u64, Task)> {
         }
     });
     sender
+}
+
+unsafe fn open(target: &str, verb: &str, arguments: Option<&str>) -> Result<(), String> {
+    // Execute inside the desktop Shell so new apps are outside the launcher's process tree.
+    if verb == "open" {
+        if let Ok(shell) = desktop_shell() {
+            let directory = std::env::current_dir()
+                .ok()
+                .and_then(|path| path.to_str().map(VARIANT::from))
+                .unwrap_or_default();
+            return shell
+                .ShellExecute(
+                    &BSTR::from(target),
+                    &arguments.map(VARIANT::from).unwrap_or_default(),
+                    &directory,
+                    &VARIANT::from(verb),
+                    &VARIANT::from(SW_SHOWNORMAL),
+                )
+                .map_err(|error| error.to_string());
+        }
+    }
+
+    let target = wide(&target);
+    let verb = wide(&verb);
+    let arguments = arguments.map(|value| wide(&value));
+    let mut info: SHELLEXECUTEINFOW = std::mem::zeroed();
+    info.cbSize = std::mem::size_of::<SHELLEXECUTEINFOW>() as u32;
+    // Finish Shell dispatch on this COM thread; suppress generic Shell error dialogs.
+    info.fMask = SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI;
+    info.lpVerb = verb.as_ptr();
+    info.lpFile = target.as_ptr();
+    info.lpParameters = arguments.as_ref().map_or(null(), |value| value.as_ptr());
+    info.nShow = SW_SHOWNORMAL;
+    if ShellExecuteExW(&mut info) != 0 {
+        Ok(())
+    } else {
+        Err(std::io::Error::last_os_error().to_string())
+    }
 }
