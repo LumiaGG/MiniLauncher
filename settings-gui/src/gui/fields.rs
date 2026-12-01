@@ -247,12 +247,11 @@ impl Settings {
             path.as_slice(),
             [Part::Key(section), Part::Key(_), Part::Key(_)] if section == "plugins"
         );
-        let alias = matches!(path.first(), Some(Part::Key(k)) if k == "aliases");
         let master = leaf == "enabled" && value.is_bool();
         let mut title = label(leaf).to_string();
         let mut help = hint(&name).to_string();
         let mut choices = choices(&name);
-        let mut browse = alias || matches!(leaf, "search_paths" | "directories");
+        let mut browse = leaf == "directories";
         let mut visible_when = serde_json::Value::Null;
         let mut hotkey = name == "hotkey";
         if let Some((text, note)) = describe(&name) {
@@ -556,7 +555,6 @@ impl Settings {
         let off = self.busy || gated;
         let value = at(&self.draft.value, &field.path).unwrap_or(&field.original);
         let title = field.title.clone();
-        let alias = matches!(field.path.first(), Some(Part::Key(k)) if k == "aliases");
         let mut wide = false;
         let browse_button = |label: &'static str, icon: Option<Glyph>, cx: &mut Context<Self>| {
             let button = Button::new(("browse", index))
@@ -828,24 +826,6 @@ impl Settings {
             .when(!help.is_empty(), |el| {
                 el.child(div().text_sm().text_color(muted).child(help))
             });
-        if alias {
-            return div()
-                .id(("alias-field", index))
-                .anchor_scroll(Some(field.anchor.clone()))
-                .flex()
-                .items_center()
-                .gap_3()
-                .child(
-                    div()
-                        .w(px(110.))
-                        .flex_shrink_0()
-                        .truncate()
-                        .child(field.title.clone()),
-                )
-                .child(div().flex_1().min_w_0().child(control)
-                    .when_some(field.error.clone(), |el, error| el.child(div().text_sm().text_color(cx.theme().danger).child(error))))
-                .into_any_element();
-        }
         if wide {
             div()
                 .id(("wide-field", index))
@@ -889,14 +869,7 @@ impl Settings {
 
     /// Fields grouped into titled cards; every `enabled` switch gets a card of its own.
     pub(super) fn render_fields(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        self.render_field_groups(false, cx)
-    }
 
-    pub(super) fn render_alias_fields(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        self.render_field_groups(true, cx)
-    }
-
-    fn render_field_groups(&self, aliases: bool, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let theme = cx.theme();
         let (muted, border, surface, radius) = (
             theme.muted_foreground,
@@ -910,10 +883,6 @@ impl Settings {
                 && self.plugin.is_none()
                 && matches!(field.path.as_slice(), [Part::Key(section), Part::Key(_), Part::Key(leaf)] if section == "plugins" && leaf == "priority")
             {
-                continue;
-            }
-            let is_alias = matches!(field.path.first(), Some(Part::Key(k)) if k == "aliases");
-            if is_alias != aliases {
                 continue;
             }
             if !model::field_visible(&field.visible_when, |name| {
@@ -1003,7 +972,6 @@ const LAYOUT: &[(&str, &str)] = &[
     ("backdrop", "主题"),
     ("window_width", "搜索栏"),
     ("max_results", "搜索栏"),
-    ("search_paths", ""),
     ("application_priority", "综合搜索"),
     ("everything.enabled", ""),
     ("everything.keyword", "触发方式"),
@@ -1064,7 +1032,6 @@ fn label(name: &str) -> &str {
         "backdrop" => "背景材质",
         "window_width" => "搜索栏宽度",
         "max_results" => "显示结果数量",
-        "search_paths" => "应用扫描目录",
         "enabled" => "启用",
         "keyword" => "触发关键词",
         "keywords" => "触发关键词",
@@ -1093,7 +1060,6 @@ fn hint(name: &str) -> &str {
         }
         "window_width" => "480–1440 个逻辑像素，按屏幕缩放比例显示。",
         "max_results" => "1–8 行；多行文本和图片可能占据多行空间。",
-        "search_paths" => "添加额外的应用或快捷方式目录。",
         "plugins.directories" => "留空使用数据目录下的 plugins；自定义列表会替代默认目录。",
         "plugins.max_processes" => "1–4 个保温插件进程。",
         _ => "",

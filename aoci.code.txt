@@ -248,7 +248,7 @@ build.rs[OV4S]: F:为 Windows 设置程序生成齿轮图标、清单与嵌入�
 
 ===D:/Project/my/MiniLauncher/settings-gui/src/===
 applications.rs[AD6S]: F:整理已置顶和已移除应用供设置页编辑，加载索引名称并提交规则差异 | R:code:src/history.rs,code:settings-gui/src/gui/applications.rs | A:Rules,Row | S:应用即使不在当前索引中也保留管理项，取消置顶只移除所选搜索词的绑定
-gui.rs[AU8L]: F:运行独立 GPUI 设置窗口，编排导航、字段收集、自动保存和包操作确认 | R:code:settings-gui/src/model.rs,code:settings-gui/src/packages.rs,code:settings-gui/src/gui/fields.rs | A:run | S:重建页面与收集草稿分开；切换页面及关闭经 flush 处理尚未落盘的编辑
+gui.rs[AU8L]: F:运行独立 GPUI 设置窗口，编排导航、字段收集、自动保存、应用集合管理和包操作确认 | R:code:settings-gui/src/model.rs,code:settings-gui/src/packages.rs,code:settings-gui/src/gui/fields.rs,code:settings-gui/src/gui/collection.rs | A:run | S:重建页面与收集草稿分开；切换页面及关闭经 flush 处理尚未落盘的编辑；扫描目录和别名通过专用列表保存
 main.rs[EU6S]: F:解析设置应用选项，提供非 GUI 校验并按配置路径控制窗口实例 | R:code:settings-gui/src/gui.rs,code:settings-gui/src/model.rs | A:--plugins,--settings,--check | S:校验模式校验宿主配置、网页关键词与插件 schema 后直接返回
 model.rs[PC8L]: F:管理带路径和类型的配置草稿、插件 schema 校验及注释保留的三方合并保存 | R:code:src/config.rs,code:settings-gui/src/gui.rs,code:settings-gui/src/packages.rs | A:Draft,Part,at,at_mut,schema | S:数组以整体作为三方合并冲突单元；写盘从当前磁盘 TOML 文档打补丁以保留注释
 packages.rs[AE8L]: F:准备并验证本地插件包，协调安装、升级、卸载和配置写入 | R:code:settings-gui/src/model.rs,code:src/plugin_catalog.rs,code:settings-gui/src/gui.rs | A:prepare,install,uninstall | S:暂存阶段不执行插件；卸载归档完整目录以保留插件数据，更新/卸载前等待程序释放
@@ -256,10 +256,10 @@ packages.rs[AE8L]: F:准备并验证本地插件包，协调安装、升级、�
 ===D:/Project/my/MiniLauncher/settings-gui/src/gui/===
 about.rs[EU4T]: F:渲染关于页并打开项目链接、源码和许可证文件 | R:code:settings-gui/THIRD_PARTY_NOTICES.txt,code:SOURCE.md | A:- | S:-
 appearance.rs[CU4T]: F:安装设置 GUI 的成对明暗配色及共享层级表面参数 | R:code:settings-gui/src/gui.rs | A:install | S:-
-applications.rs[EU5S]: F:在设置页过滤和显示已置顶、已移除应用并发出规则编辑 | R:code:settings-gui/src/applications.rs,code:src/history.rs | A:- | S:-
-collection.rs[EU4S]: F:使用设置窗口的 GPUI 对话框新增与编辑应用别名 | R:code:settings-gui/src/gui.rs,code:settings-gui/src/model.rs | A:- | S:-
+applications.rs[EU5S]: F:显示并编辑已置顶与已移除应用，后台构建名称、别名目标候选并检查扫描目录可读性 | R:code:settings-gui/src/applications.rs,code:src/history.rs,code:src/app_index.rs,code:settings-gui/src/gui/collection.rs | A:build_app_names,application_sections | S:按搜索路径和别名复用扫描，同代次才可发布结果；目标选择跳过别名候选
+collection.rs[EU6L]: F:呈现应用扫描目录和别名列表，管理目录选择与粘贴、单项别名编辑、应用目标选择和短时撤销 | R:code:settings-gui/src/gui.rs,code:settings-gui/src/model.rs,code:settings-gui/src/gui/applications.rs | A:collection_sections | S:变更先保存克隆草稿，成功后替换窗口草稿；重复目录只提示并定位，不新增；目标列表使用后台索引，保留原始打开目标
 credentials.rs[IE6M]: F:提供 Windows 凭据目标表单、保存与插件声明的连接测试 | R:code:settings-gui/src/gui/fields.rs,code:docs/plugins.md | A:CredentialEditor | S:读取仅回显用户名；密码写入凭据管理器后清理临时 UTF-16 缓冲
-fields.rs[EU6L]: F:按配置值与插件 schema 生成 GPUI 字段、快捷键录制和校验反馈 | R:code:settings-gui/src/model.rs,code:settings-gui/src/gui/credentials.rs | A:Field,recorded_hotkey | S:字段可见性依赖当前同级配置，隐藏字段仍需保留原值
+fields.rs[EU6L]: F:按配置值与插件 schema 生成通用 GPUI 字段、快捷键录制和校验反馈 | R:code:settings-gui/src/model.rs,code:settings-gui/src/gui/credentials.rs,code:settings-gui/src/gui/collection.rs | A:Field,recorded_hotkey | S:字段可见性依赖当前同级配置，隐藏字段仍需保留原值
 page_model.rs[AC6M]: F:按稳定 ID 添加、编辑、删除或排列网页引擎及其范围引用 | R:code:settings-gui/src/gui/web.rs,code:settings-gui/src/gui/scope.rs,code:src/web_search.rs | A:web,commit_web,put_engine,delete_engine,move_id | S:删除默认引擎切换到剩余引擎；范围菜单保留已失效 ID 的偏好
 scope.rs[EU6L]: F:编辑范围菜单顺序、可见性、名称和数字热键 | R:code:src/scope_menu.rs,code:settings-gui/src/gui/page_model.rs | A:ScopeRow | S:拖动按来源 ID，旧设置缺少快捷键的情况与显式清空分开处理
 two_factor.rs[EE6L]: F:渲染两步验证码账号管理表单并调用清单声明的管理程序 | R:code:plugins/two-factor/admin.rs,code:settings-gui/src/gui.rs | A:TfaAccount | S:进程接收单次 stdin JSON 并返回账号摘要；设置窗口不从结果读回密钥

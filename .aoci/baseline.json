@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-21T06:27:20Z",
-  "updated_at": "2026-12-01T07:09:22Z",
+  "updated_at": "2026-12-01T07:25:55Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -70,9 +70,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "09a2c4be0a4077f736080fccf549cf778dec13578113ac4113166ea61e5fa7b6",
-      "size": 64771,
-      "normalized_sha256": "09a2c4be0a4077f736080fccf549cf778dec13578113ac4113166ea61e5fa7b6"
+      "sha256": "11463b6775416b0351e1d7a1316a293e04c4f1ec6657852787173595c3f5e4fd",
+      "size": 65444,
+      "normalized_sha256": "11463b6775416b0351e1d7a1316a293e04c4f1ec6657852787173595c3f5e4fd"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -1134,9 +1134,9 @@
     },
     "settings-gui/src/gui.rs": {
       "role": "index",
-      "sha256": "b7220ee62958e74faf973c8d981d924127f5dd8600d5a5f0c299ef42e084fc7d",
-      "size": 51355,
-      "normalized_sha256": "dc7657c7dfbf4fabf8a7218fc6efad29519e8c7946d31166a8ea67f67ab37e73"
+      "sha256": "ae9a6d4defc70ac67c104a3184db7b59e81a45ec37a506a7aaabed9af62f82ae",
+      "size": 49014,
+      "normalized_sha256": "ae9a6d4defc70ac67c104a3184db7b59e81a45ec37a506a7aaabed9af62f82ae"
     },
     "settings-gui/src/gui/about.rs": {
       "role": "index",
@@ -1152,15 +1152,15 @@
     },
     "settings-gui/src/gui/applications.rs": {
       "role": "index",
-      "sha256": "11ef7056fab1060f51da3bc6b963428d6bc464cfba772b78ca7b6e2cecb1129d",
-      "size": 6854,
-      "normalized_sha256": "11ef7056fab1060f51da3bc6b963428d6bc464cfba772b78ca7b6e2cecb1129d"
+      "sha256": "c01b1f1a4c223b539b8c04f44f0aeed489be81e5a50cd1d112a0374a93c30efd",
+      "size": 7722,
+      "normalized_sha256": "c01b1f1a4c223b539b8c04f44f0aeed489be81e5a50cd1d112a0374a93c30efd"
     },
     "settings-gui/src/gui/collection.rs": {
       "role": "index",
-      "sha256": "0930280da259d2f48e54c33c9028aabc17989ab88bc5769b800560425c4f80fe",
-      "size": 8260,
-      "normalized_sha256": "0930280da259d2f48e54c33c9028aabc17989ab88bc5769b800560425c4f80fe"
+      "sha256": "7f265c8f068a1b309933f583bfaa8e1703a11648bcaa94257f526b7197640c90",
+      "size": 33467,
+      "normalized_sha256": "7f265c8f068a1b309933f583bfaa8e1703a11648bcaa94257f526b7197640c90"
     },
     "settings-gui/src/gui/credentials.rs": {
       "role": "index",
@@ -1170,9 +1170,9 @@
     },
     "settings-gui/src/gui/fields.rs": {
       "role": "index",
-      "sha256": "d944da60d802caeae42444bfc1e6a1bf673203b4d530642612b58797945a858f",
-      "size": 49362,
-      "normalized_sha256": "d944da60d802caeae42444bfc1e6a1bf673203b4d530642612b58797945a858f"
+      "sha256": "38542e3bcefff04fd69e4d0a9e0eabbc5b9494b2a45090e8d63ae6d0e2b59489",
+      "size": 47845,
+      "normalized_sha256": "38542e3bcefff04fd69e4d0a9e0eabbc5b9494b2a45090e8d63ae6d0e2b59489"
     },
     "settings-gui/src/gui/page_model.rs": {
       "role": "index",

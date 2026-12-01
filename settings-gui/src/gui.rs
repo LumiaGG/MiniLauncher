@@ -132,6 +132,7 @@ struct Settings {
     draft: Draft,
     app_rules: crate::applications::Rules,
     app_rules_error: Option<String>,
+    collections: collection::Collections,
     page: usize,
     plugin: Option<String>,
     catalog: Vec<plugin_catalog::PluginInfo>,
@@ -167,6 +168,7 @@ impl Settings {
             draft,
             app_rules: rules.unwrap_or_default(),
             app_rules_error,
+            collections: collection::Collections::default(),
             page,
             plugin: None,
             catalog: vec![],
@@ -220,10 +222,7 @@ impl Settings {
                     .iter()
                     .map(|k| vec![key(k)])
                     .collect(),
-                2 => ["application_priority", "search_paths", "aliases"]
-                    .iter()
-                    .map(|k| vec![key(k)])
-                    .collect(),
+                2 => vec![vec![key("application_priority")]],
                 3 => vec![vec![key("everything")]],
                 4 => ["enabled", "mode", "default_engine"]
                     .iter()
@@ -919,35 +918,6 @@ impl Settings {
         items
     }
 
-    fn alias_section(&self, empty: bool, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let muted = cx.theme().muted_foreground;
-        let mut items = vec![div()
-            .flex()
-            .items_center()
-            .justify_between()
-            .gap_3()
-            .child(
-                div()
-                    .text_sm()
-                    .text_color(muted)
-                    .child("应用别名：为程序、文件或目录设置简短名称。"),
-            )
-            .child(
-                Button::new("edit-list")
-                    .icon(Glyph::Plus)
-                    .label("添加 / 删除别名…")
-                    .primary()
-                    .small()
-                    .disabled(self.busy)
-                    .on_click(cx.listener(|this, _, window, cx| this.edit_collection(window, cx))),
-            )
-            .into_any_element()];
-        if empty {
-            items.push(self.empty_note("还没有别名。", cx));
-        }
-        items
-    }
-
     fn current_plugin(&self) -> Option<&plugin_catalog::PluginInfo> {
         let key = self.plugin.as_deref()?;
         self.catalog.iter().find(|p| p.config_key == key)
@@ -970,9 +940,7 @@ impl Render for Settings {
         let mut content: Vec<AnyElement> = vec![];
         content.extend(controls);
         if self.page == 2 && self.plugin.is_none() {
-            let aliases = self.render_alias_fields(cx);
-            content.extend(self.alias_section(aliases.is_empty(), cx));
-            content.extend(aliases);
+            content.extend(self.collection_sections(cx));
             content.extend(self.application_sections(cx));
         }
         if self.page == 0 && self.plugin.is_none() {

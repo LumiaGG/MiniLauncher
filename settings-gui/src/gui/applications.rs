@@ -1,5 +1,5 @@
 use super::*;
-use mini_launcher::history::Edit;
+use mini_launcher::{history::Edit, result::{Action, EntryKind}};
 
 impl Settings {
     pub(super) fn reload_app_rules(&mut self) {
@@ -25,13 +25,26 @@ impl Settings {
             let generation = self.app_names_generation;
             self.app_names_loading = true;
             let task = cx.background_executor().spawn(async move {
-                mini_launcher::search::build_index(&settings)
+                let unavailable = settings.search_paths.iter()
+                    .filter(|path| std::fs::read_dir(path).is_err()).cloned().collect();
+                let index = mini_launcher::search::build_index(&settings);
+                let mut apps: Vec<_> = index.iter().filter_map(|entry| {
+                    match &entry.action {
+                        Action::Open(path) if matches!(entry.kind, EntryKind::App | EntryKind::System) =>
+                            Some((entry.title.clone(), path.clone())),
+                        _ => None,
+                    }
+                }).collect();
+                apps.sort_by_cached_key(|(name, path)| (name.to_lowercase(), path.to_lowercase()));
+                (index, apps, unavailable)
             });
             self.app_names_task = Some(cx.spawn(async move |this, cx| {
-                let index = task.await;
+                let (index, apps, unavailable) = task.await;
                 let _ = this.update(cx, |this, cx| {
                     if this.app_names_generation == generation {
                         this.app_rules.set_names(index);
+                        this.collections.apps = apps.into();
+                        this.collections.unavailable = unavailable;
                         this.app_names_loading = false;
                         cx.notify();
                     }
