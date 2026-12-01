@@ -50,6 +50,7 @@ MiniLauncher 面向对常驻开销、唤出响应与系统集成度有明确要�
 | **[剪贴板历史](plugins/clipboard-history/README.md)** | 空输入 / `clip` / `Ctrl+Alt+V` | 记录文本与无损图片，支持缩略图与空格键大图预览，支持原生拖出 |
 | **[两步验证码 (TOTP)](plugins/two-factor/README.md)** | `2fa` | 快速检索并生成 TOTP 验证码，回车复制；本地凭据采用 Windows DPAPI 加密 |
 | **[路径打开](plugins/path-opener/README.md)** | 直接输入路径 / `path` | 智能识别本地路径、环境变量与 `file://` 地址并打开所在目录或文件 |
+| **[链接打开](plugins/link-opener/README.md)** | 直接粘贴链接 / `link` | 打开网页、邮件、通话链接，以及设置中允许的应用链接 |
 | **[防休眠](plugins/caffeine/README.md)** | `caf` / `caffeine` / `awake` | 保持屏幕常亮或仅防系统睡眠，支持定时关闭与托盘管理 |
 | **[进程与端口管理](plugins/process-killer/README.md)** | `port` / `kill` / `ps` | 查询端口占用、进程内存及路径，支持强制终止进程 |
 

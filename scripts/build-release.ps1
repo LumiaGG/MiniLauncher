@@ -17,7 +17,7 @@ $cargoManifest = Get-Content -LiteralPath (Join-Path $projectRoot 'Cargo.toml') 
 $versionMatch = [regex]::Match($cargoManifest, '(?m)^version\s*=\s*"([^"]+)"')
 if (-not $versionMatch.Success) { throw '无法读取 Cargo.toml 版本号' }
 $version = $versionMatch.Groups[1].Value
-$pluginIds = @('path-opener', 'two-factor', 'clipboard-history', 'caffeine', 'process-killer', 'piin')
+$pluginIds = @('path-opener', 'link-opener', 'two-factor', 'clipboard-history', 'caffeine', 'process-killer', 'piin')
 
 function Copy-PackageFile([string]$Source, [string]$Destination) {
     if (-not (Test-Path -LiteralPath $Source -PathType Leaf)) {
@@ -245,6 +245,7 @@ GPL-3.0-or-later；许可正文见 LICENSE，第三方声明见 THIRD_PARTY_NOTI
 - MiniLauncher-Setup-windows-x64.exe：单文件安装程序，支持自定义路径、快捷方式与便携配置。
 - MiniLauncher-Portable-windows-x64.zip：宿主便携包，解压后运行 mini-launcher.exe。
 - path-opener-windows-x64.zip：路径打开插件，关键词 path / p，可直接粘贴路径。
+- link-opener-windows-x64.zip：链接打开插件，关键词 link，可直接粘贴网页、邮件和通话链接。
 - two-factor-windows-x64.zip：两步验证码插件，关键词 2fa。
 - clipboard-history-windows-x64.zip：剪贴板文本及图片历史插件，关键词 clip / cb，随宿主监听。
 - piin-windows-x64.zip：文本及图片备注插件，关键词 piin / note，支持手动保存与置顶。
@@ -252,7 +253,7 @@ GPL-3.0-or-later；许可正文见 LICENSE，第三方声明见 THIRD_PARTY_NOTI
 - process-killer-windows-x64.zip：进程与端口管理插件，关键词 port / kill / ps。
 - LICENSE / COPYRIGHT / THIRD_PARTY_NOTICES.html / SOURCE.md：项目许可、第三方声明及源码获取说明。
 - unpacked\MiniLauncher\：已解压的宿主程序、配置示例和说明。
-- unpacked\path-opener\、unpacked\two-factor\、unpacked\clipboard-history\、unpacked\caffeine\、unpacked\process-killer\、unpacked\piin\：已解压的插件。
+- unpacked\path-opener\、unpacked\link-opener\、unpacked\two-factor\、unpacked\clipboard-history\、unpacked\caffeine\、unpacked\process-killer\、unpacked\piin\：已解压的插件。
 
 直接替换本地发行文件：先退出正在运行的宿主及相关插件，再从 unpacked 中
 复制对应目录里的文件到现有安装目录，无需先解压 ZIP。保留已有用户数据；settings.example.toml 和 settings.default.toml 是模板。

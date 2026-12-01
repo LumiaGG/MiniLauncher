@@ -1,0 +1,16 @@
+{
+  "id": "link-opener",
+  "name": "链接打开",
+  "config_key": "link_opener",
+  "config_defaults": "settings.default.toml",
+  "protocol_version": 2,
+  "executable": "link-opener.exe",
+  "keywords": ["link", "*"],
+  "global_trigger": {
+    "type": "prefix",
+    "values": ["http://", "https://", "mailto:", "tel:"]
+  },
+  "priority": 10,
+  "timeout_ms": 2000,
+  "idle_timeout_secs": 30
+}

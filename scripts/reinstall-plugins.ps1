@@ -1,8 +1,8 @@
 [CmdletBinding()]
 param(
     [string]$InstallDirectory = "$PSScriptRoot\..\target\packages\unpacked\MiniLauncher",
-    [ValidateSet('path-opener', 'two-factor', 'clipboard-history', 'caffeine', 'process-killer', 'piin')]
-    [string[]]$Plugins = @('path-opener', 'two-factor', 'clipboard-history', 'caffeine', 'process-killer', 'piin'),
+    [ValidateSet('path-opener', 'link-opener', 'two-factor', 'clipboard-history', 'caffeine', 'process-killer', 'piin')]
+    [string[]]$Plugins = @('path-opener', 'link-opener', 'two-factor', 'clipboard-history', 'caffeine', 'process-killer', 'piin'),
     [switch]$IncludeExample,
     [switch]$SkipBuild
 )

@@ -10,7 +10,7 @@ $root = [IO.Path]::GetFullPath((Split-Path $PSScriptRoot -Parent))
 $output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
 if (-not $InstallDirectory) { $InstallDirectory = Join-Path $output 'unpacked/MiniLauncher' }
 $install = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($InstallDirectory)
-$pluginIds = @('path-opener','two-factor','clipboard-history','caffeine','process-killer','piin')
+$pluginIds = @('path-opener','link-opener','two-factor','clipboard-history','caffeine','process-killer','piin')
 . "$PSScriptRoot\data-directory.ps1"
 # Resolve the active data location before touching any running component.
 $dataDirectory = Get-LauncherDataDirectory $install

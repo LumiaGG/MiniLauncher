@@ -16,6 +16,10 @@ name = "path-opener"
 path = "plugins/path-opener/main.rs"
 
 [[bin]]
+name = "link-opener"
+path = "plugins/link-opener/main.rs"
+
+[[bin]]
 name = "two-factor"
 path = "plugins/two-factor/main.rs"
 
@@ -43,6 +47,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = "0.9"
 toml_edit = "0.25"
+url = "2"
 pinyin = "0.10"
 png = "0.18"
 windows-core = "0.62"

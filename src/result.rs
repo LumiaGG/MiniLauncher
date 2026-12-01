@@ -18,6 +18,19 @@ pub enum Action {
     },
 }
 
+/// Return a URI scheme without confusing a Windows drive letter with a scheme.
+pub fn uri_scheme(target: &str) -> Option<&str> {
+    let (scheme, _) = target.split_once(':')?;
+    let mut bytes = scheme.bytes();
+    if scheme.len() < 2
+        || !bytes.next()?.is_ascii_alphabetic()
+        || !bytes.all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'+' | b'-' | b'.'))
+    {
+        return None;
+    }
+    Some(scheme)
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct ContextAction {
     pub title: String,
@@ -81,7 +94,7 @@ impl Entry {
         let (key, icon_path) = match &action {
             Action::Open(path) => (
                 path.to_lowercase(),
-                if path.contains("://") || path.starts_with("ms-settings:") {
+                if uri_scheme(path).is_some() {
                     None
                 } else {
                     Some(path.clone())

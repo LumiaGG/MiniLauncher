@@ -1,0 +1,9 @@
+{
+  "fields": {
+    "allowed_schemes": {
+      "type": "array",
+      "title": "允许的应用链接协议",
+      "description": "每行填写一个协议名，例如 vscode 或 ms-settings。启用后通过 link <链接> 使用。HTTP、HTTPS、mailto 和 tel 始终可用。"
+    }
+  }
+}

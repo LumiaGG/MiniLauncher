@@ -101,7 +101,7 @@ impl State {
                 self.queue_launch(id, launch::Task::Launch { executable, args })
             }
             Ok(Some(Action::Open(target))) => {
-                if !target.contains("://") {
+                if mini_launcher::result::uri_scheme(&target).is_none() {
                     self.execution.executions.get_mut(&id).unwrap().history_key =
                         Some(target.to_lowercase());
                 }
@@ -217,7 +217,9 @@ impl State {
             Action::PluginSettings => self.open_settings_page(true),
             _ => {
                 let history_key =
-                    matches!(&entry.action, Action::Open(target) if !target.contains("://"))
+                    matches!(&entry.action, Action::Open(target)
+                        if !target.contains("://")
+                            && (entry.is_app() || mini_launcher::result::uri_scheme(target).is_none()))
                         .then(|| entry.key.clone())
                         .filter(|_| entry.kind != mini_launcher::result::EntryKind::Web);
                 let Some(id) = self.begin_execution(&entry, history_key) else {
