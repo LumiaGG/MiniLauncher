@@ -8,7 +8,6 @@ const PROGRESS_DELAY: Duration = Duration::from_millis(300);
 pub(super) enum Route {
     Default,
     Files,
-    Link,
     Web(String),
     Plugins(Vec<String>),
 }
@@ -34,15 +33,10 @@ impl State {
         let has_images = !attachments.is_empty();
         let old_input_extra = self.input_extra();
         let identity = (self.scope.clone(), text.clone());
-        let direct_link = (self.scope == scope::Scope::All && !has_images)
-            .then(|| self.settings.web_search.direct_link(&text))
-            .flatten();
         let route = if self.scope != scope::Scope::All {
             Route::Default
         } else if let Some((engine, _)) = self.settings.web_search.explicit(&text) {
             Route::Web(engine.id.clone())
-        } else if direct_link.is_some() {
-            Route::Link
         } else if !has_images
             && providers::files_query(&text, &self.settings.everything)
                 .is_some_and(|(_, exclusive)| exclusive)
@@ -56,7 +50,6 @@ impl State {
                 Route::Plugins(plugins)
             }
         };
-        let direct_link = direct_link.filter(|_| route == Route::Link);
         let context = (self.scope.clone(), route, has_images);
         let retain_results = self.query.begin_query(identity, context);
         if !retain_results {
@@ -126,20 +119,6 @@ impl State {
             self.sync_accessibility(true);
             return;
         }
-        if let Some(entry) = direct_link {
-            self.query.groups.begin([false; 3], false, Some(Source::Apps));
-            self.apply_provider(Update {
-                kind: providers::UpdateKind::Results,
-                generation: self.query.generation,
-                source: Source::Apps,
-                entries: vec![entry],
-                exclusive: true,
-                pending: false,
-                status: None,
-            });
-            return;
-        }
-
         let web = match &self.scope {
             scope::Scope::All => self.settings.web_search.explicit(&text),
             scope::Scope::Web(id) => self

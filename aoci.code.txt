@@ -5,8 +5,8 @@
 .gitignore[FV3T]: F:排除本机构建结果、运行数据、日志和 AOCI 宿主接入配置 | R:code:dev.ps1 | A:- | S:-
 AGENTS.md[SG8S]: F:约束插件与宿主解耦、验证与提交发布流程，以及 AOCI 认知的交付和维护 | R:code:docs/plugins.md,code:scripts/publish-release.ps1 | A:- | S:宿主与设置程序只能通过通用协议和清单扩展点感知插件；上下文压缩后必须用新的事件标识完整重载 AOCI
 COPYRIGHT[SV5T]: F:声明原创软件覆盖范围、版权与 GPL-3.0-or-later 授权 | R:code:LICENSE,code:SOURCE.md | A:- | S:第三方材料保留各自许可，当前声明不撤销旧版授权
-Cargo.lock[FV5L]: F:锁定宿主、设置、安装器与第三方依赖解析及来源校验，含宿主直接使用的 URL 解析依赖 | R:code:Cargo.toml,code:settings-gui/Cargo.toml,code:installer/Cargo.toml | A:- | S:-
-Cargo.toml[FV8T]: F:声明 Rust workspace、宿主及自带插件二进制、Win32 特性与发布构建选项，声明网页链接解析依赖 | R:code:Cargo.lock,code:settings-gui/Cargo.toml,code:installer/Cargo.toml,code:src/web_search.rs | A:mini-launcher | S:六个自带插件是根包显式 bin；release 使用尺寸优化、LTO 和 panic abort
+Cargo.lock[FV5L]: F:锁定宿主、设置、安装器与第三方依赖解析，记录来源、校验值及依赖关系 | R:code:Cargo.toml,code:settings-gui/Cargo.toml,code:installer/Cargo.toml | A:- | S:-
+Cargo.toml[FV8T]: F:声明 Rust workspace、宿主及自带插件二进制、Win32 特性与发布构建选项 | R:code:Cargo.lock,code:settings-gui/Cargo.toml,code:installer/Cargo.toml | A:mini-launcher | S:六个自带插件是根包显式 bin；release 使用尺寸优化、LTO 和 panic abort
 LICENSE[SV5L]: F:收录 GNU GPL 第三版完整许可正文 | R:code:COPYRIGHT,code:SOURCE.md | A:- | S:-
 README.md[SG6S]: F:说明 Win32 启动器的搜索、插件、独立设置、快捷键与分发入口 | R:code:docs/plugins.md,code:SOURCE_BUILD.md | A:- | S:便携安装默认从本地默认配置开始；覆盖升级保留已有 data，主动切换模式才迁移
 SOURCE.md[SV5T]: F:指向发行提交对应的源码、构建文档和许可材料 | R:code:SOURCE_BUILD.md,code:LICENSE | A:- | S:-
@@ -291,7 +291,7 @@ result.rs[CB8M]: F:定义通用候选、动作、预览、上下文菜单与延�
 scope_menu.rs[DC7M]: F:从可用来源和持久偏好构成范围菜单并校验、补全快捷键 | R:code:src/config.rs,code:src/plugin_catalog.rs,code:settings-gui/src/gui/scope.rs | A:MenuSettings,Item,catalog,complete | S:隐藏菜单项不禁用搜索来源；未设置快捷键和显式空字符串含义不同
 search.rs[KB8M]: F:匹配应用名、拼音和首字母并按使用记录、置顶与文字匹配打分 | R:code:src/app_index.rs,code:src/result.rs,code:src/history.rs,code:src/calculator.rs | A:query,query_cancellable,pin_query,url_encode | S:置顶和移除只作用于应用；可取消的后台评分会在代次变化时提早退出
 storage.rs[PD8L]: F:选择便携或用户数据根并在重启时执行显式迁移、冲突备份和路径重写 | R:code:src/config.rs,code:settings-gui/src/gui.rs | A:data_dir,initialize,request_mode,DATA_DIR_ENV | S:安装目录的 selector 独立于数据根；进程内将活跃根固定，新的便携安装不自动导入 APPDATA，迁移保留源目录
-web_search.rs[DB6S]: F:校验网页引擎配置，生成显式搜索、综合兜底及直接打开 HTTP 或 HTTPS 链接的动作 | R:code:src/providers.rs,code:src/windows/query.rs,code:settings-gui/src/gui/page_model.rs,code:src/search.rs | A:WebSearchSettings,Engine,WebSearchSettings::direct_link | S:查询参数使用 URL 编码；直接打开受网页搜索总开关控制，不受引擎兜底展示模式影响
+web_search.rs[DB6S]: F:校验网页引擎配置、解析独占关键词并构建 URL 动作和综合兜底 | R:code:src/providers.rs,code:settings-gui/src/gui/page_model.rs,code:src/search.rs | A:WebSearchSettings,Engine | S:查询替换使用 URL 编码；文件搜索关键词参与冲突检查
 windows.rs[AU9L]: F:管理启动器 Win32 状态，协调窗口、输入、来源、插件胶囊和 UI 事件 | R:code:src/windows/messages.rs,code:src/windows/bootstrap.rs,code:src/windows/text_panel.rs,code:src/providers.rs,code:src/windows/execution.rs | A:State,parse_status_capsule | S:状态胶囊走通用 WM_COPYDATA；查询代次隔离迟到结果；隐藏清理期间阻止窗口过程重新借用状态，清除面板时不请求焦点
 
 ===D:/Project/my/MiniLauncher/src/app_index/===
@@ -336,7 +336,7 @@ paste.rs[IU8L]: F:捕获唤出前窗口与输入焦点并在合法恢复目标�
 picture_viewer.rs[EU6M]: F:创建不抢焦点的原图预览窗口并异步加载符合屏幕的图像 | R:code:src/image_cache.rs,code:src/windows/gfx/window.rs,code:src/windows/rows.rs | A:CLOSE | S:键盘焦点保留在启动器，关闭预览使后台任务跳过后续工作
 plugin_selection.rs[IU6M]: F:根据插件快捷键选择范围，或获取唤出前窗口的选中文本作为预填 | R:code:src/hotkey/registry.rs,code:src/windows/scope.rs | A:start_plugin_selection,toggle_plugin_scope | S:复制必须来自捕获的目标窗口；通过剪贴板更新检测避免复用旧内容
 presentation.rs[DU6M]: F:计算结果高亮和路径缩短，并提供反馈条、空结果提示与重试操作 | R:code:src/windows/render.rs,code:src/windows/query.rs | A:literal_ranges,compact_path | S:高亮把小写匹配映回原文本 UTF-16 范围，避免破坏 Unicode 边界
-query.rs[AB9L]: F:决定查询路由和作用域，立即呈现直接链接结果，派发其他来源并消费异步结果与状态事件 | R:code:src/providers.rs,code:src/windows.rs,code:src/plugins.rs,code:src/windows/scope.rs,code:src/web_search.rs | A:Route,Model,request_search,drain_events | S:综合范围显式网页关键词优先于直接链接；链接候选同步独占结果，无需等搜索线程。新代次取消旧任务，插件回调标识须由当前代次重新提供
+query.rs[AB9L]: F:建立每次查询的路由和作用域上下文，派发来源并消费异步结果、缓存和状态事件 | R:code:src/providers.rs,code:src/windows.rs,code:src/plugins.rs,code:src/windows/scope.rs | A:Route,Model,request_search,drain_events | S:新代次取消旧任务；同上下文可保留旧呈现，但插件回调标识须由当前代次重新提供
 render.rs[EU8L]: F:组合绘制搜索框、候选、文本面板、空态和反馈的原生画面 | R:code:src/windows/rows.rs,code:src/windows/gfx/window.rs,code:src/windows/backdrop.rs,code:src/windows/presentation.rs | A:paint | S:退出动画复用最后组成的场景，避免按清空后的输入状态重绘
 rows.rs[EU8L]: F:测量和绘制变高候选、标题、图像与文本面板，调度可见行缩略图 | R:code:src/windows/rows/measure.rs,code:src/list.rs,code:src/windows/render.rs,code:src/image_cache.rs | A:Measurements,PreviewRequest,reflow_rows,queue_visible_previews | S:缩略图按显示边界解码，避免使用未经约束的图片元数据尺寸分配
 scope.rs[AU7M]: F:维护当前搜索范围、可用来源、切换控件和顶栏状态胶囊 | R:code:src/scope_menu.rs,code:src/windows/query.rs,code:src/windows/item_menu.rs,code:src/windows.rs | A:Scope,set_scope,available_scopes | S:来源可用性由配置和目录共同决定；独立绘制及命中检测适配长范围名称
