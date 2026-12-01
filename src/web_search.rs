@@ -103,6 +103,25 @@ impl WebSearchSettings {
             .map(|engine| (engine, text[split..].trim()))
     }
 
+    pub fn direct_link(&self, text: &str) -> Option<Entry> {
+        let text = text.trim();
+        let (scheme, address) = text.split_once("://")?;
+        if !self.enabled
+            || !(scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https"))
+            || address.starts_with(['/', '\\'])
+            || text.chars().any(|ch| ch.is_whitespace() || ch.is_control() || ch == '\\')
+        {
+            return None;
+        }
+        let url = url::Url::parse(text).ok()?;
+        Some(Entry::new(
+            "在浏览器中打开".into(),
+            text.into(),
+            Action::Open(url.into()),
+            "网页",
+        ))
+    }
+
     pub fn fallback(&self, text: &str, empty: bool) -> Option<Entry> {
         let text = text.trim();
         if !self.enabled
@@ -133,5 +152,35 @@ impl Engine {
             ),
             "网页",
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn direct_link_requires_an_enabled_web_search_and_a_complete_http_url() {
+        let mut settings = WebSearchSettings::default();
+        let entry = settings
+            .direct_link(" HTTPS://localhost:8443/path?q=one%20two#section ")
+            .unwrap();
+        assert_eq!(
+            entry.action,
+            Action::Open("https://localhost:8443/path?q=one%20two#section".into())
+        );
+        for text in [
+            "example.com",
+            "g https://example.com",
+            "https://",
+            "https:///example.com",
+            "https://example.com:invalid",
+            "https://example.com trailing",
+            "file:///C:/Windows",
+        ] {
+            assert!(settings.direct_link(text).is_none(), "{text}");
+        }
+        settings.enabled = false;
+        assert!(settings.direct_link("http://example.com").is_none());
     }
 }
