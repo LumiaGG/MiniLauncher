@@ -94,7 +94,7 @@ impl Entry {
         let (key, icon_path) = match &action {
             Action::Open(path) => (
                 path.to_lowercase(),
-                if uri_scheme(path).is_some() {
+                if uri_scheme(path).is_some_and(|scheme| !scheme.eq_ignore_ascii_case("shell")) {
                     None
                 } else {
                     Some(path.clone())
@@ -265,6 +265,25 @@ impl From<&'static str> for EntryKind {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shell_alias_keeps_its_icon_source() {
+        for (target, has_icon) in [
+            ("ShElL:AppsFolder\\Example.Package!App", true),
+            ("https://example.com", false),
+            ("ms-settings:", false),
+            (r"C:\Tools\example.exe", true),
+        ] {
+            let entry = Entry::new(
+                "alias".into(),
+                target.into(),
+                Action::Open(target.into()),
+                "别名",
+            );
+            assert_eq!(entry.icon_path.as_deref(), has_icon.then_some(target));
+            assert_eq!(entry.action, Action::Open(target.into()));
+        }
+    }
 
     #[test]
     fn action_labels_follow_execution_semantics_and_change_presentation() {

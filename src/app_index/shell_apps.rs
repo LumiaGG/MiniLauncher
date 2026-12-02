@@ -59,9 +59,7 @@ pub(super) fn entries() -> Result<Vec<Entry>> {
                 continue;
             }
             let target = format!("shell:AppsFolder\\{id}");
-            let mut entry = Entry::new(title, target.clone(), Action::Open(target.clone()), "应用");
-            entry.icon_path = Some(target);
-            entries.push(entry);
+            entries.push(Entry::new(title, target.clone(), Action::Open(target), "应用"));
         }
         Ok(entries)
     }

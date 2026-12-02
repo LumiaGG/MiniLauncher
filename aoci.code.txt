@@ -287,7 +287,7 @@ plugin_rpc.rs[ME7S]: F:给自带插件提供同步 JSON-RPC 2.0 NDJSON 读取、
 plugin_trigger.rs[DE5S]: F:实现由清单驱动的全局插件前置谓词，包括路径与前缀 | R:code:src/plugin_catalog.rs,code:src/plugins/routing.rs | A:GlobalTrigger | S:触发判断不访问文件系统，只决定是否需要调用插件
 plugins.rs[LE7T]: F:公开宿主插件客户端、消息类型、查询路由和拖动请求 | R:code:src/plugins/host.rs,code:src/plugins/routing.rs,code:src/plugin_catalog.rs | A:Client,Request,QueryRouting | S:拖动获取独立于动作执行；查询附件由请求所有权维持
 providers.rs[AB8L]: F:合并应用、文件和插件异步结果，处理优先级、去重、保留及网页兜底 | R:code:src/windows.rs,code:src/web_search.rs,code:src/result.rs | A:Groups,Source,Update,files_query | S:优先级排序先于去重；过渡期保留旧组，真实空响应清空对应组，网页兜底等待相关来源结束
-result.rs[CB8M]: F:定义通用候选、动作、预览、上下文菜单与延迟生成的搜索词，并识别 URI 协议 | R:code:src/search.rs,code:src/result/text_panel.rs,code:src/drag_data.rs,code:src/windows/execution.rs | A:Entry,Action,ContextAction,ImagePreview,uri_scheme | S:URI 打开目标默认不作为文件图标来源，单字符前缀按 Windows 盘符处理；插件动作标签只替换回调动作默认文案
+result.rs[CB8M]: F:定义通用候选、动作、预览、上下文菜单与延迟生成的搜索词，并识别 URI 协议 | R:code:src/search.rs,code:src/result/text_panel.rs,code:src/drag_data.rs,code:src/windows/execution.rs | A:Entry,Action,ContextAction,ImagePreview,uri_scheme | S:Shell 命名空间启动目标也是图标来源，其他 URI 打开目标默认不加载图标；单字符前缀按 Windows 盘符处理，插件动作标签只替换回调动作默认文案
 scope_menu.rs[DC7M]: F:从可用来源和持久偏好构成范围菜单并校验、补全快捷键 | R:code:src/config.rs,code:src/plugin_catalog.rs,code:settings-gui/src/gui/scope.rs | A:MenuSettings,Item,catalog,complete | S:隐藏菜单项不禁用搜索来源；未设置快捷键和显式空字符串含义不同
 search.rs[KB8M]: F:匹配应用名、拼音和首字母并按使用记录、置顶与文字匹配打分 | R:code:src/app_index.rs,code:src/result.rs,code:src/history.rs,code:src/calculator.rs | A:query,query_cancellable,pin_query,url_encode | S:置顶和移除只作用于应用；可取消的后台评分会在代次变化时提早退出
 storage.rs[PD8L]: F:选择便携或用户数据根并在重启时执行显式迁移、冲突备份和路径重写 | R:code:src/config.rs,code:settings-gui/src/gui.rs | A:data_dir,initialize,request_mode,DATA_DIR_ENV | S:安装目录的 selector 独立于数据根；进程内将活跃根固定，新的便携安装不自动导入 APPDATA，迁移保留源目录
@@ -295,7 +295,7 @@ web_search.rs[DB6S]: F:校验网页引擎配置、解析独占关键词并构建
 windows.rs[AU9L]: F:管理启动器 Win32 状态，协调窗口、输入、来源、插件胶囊和 UI 事件 | R:code:src/windows/messages.rs,code:src/windows/bootstrap.rs,code:src/windows/text_panel.rs,code:src/providers.rs,code:src/windows/execution.rs | A:State,parse_status_capsule | S:状态胶囊走通用 WM_COPYDATA；查询代次隔离迟到结果；隐藏清理期间阻止窗口过程重新借用状态，清除面板时不请求焦点
 
 ===D:/Project/my/MiniLauncher/src/app_index/===
-shell_apps.rs[IB5S]: F:通过 COM AppsFolder 枚举已注册的 Store 与 Shell 应用并封装成条目 | R:code:src/app_index.rs,code:src/result.rs,code:src/windows/icons.rs | A:entries | S:显式将 Shell 启动身份设为图标来源，通用条目构造器默认跳过 URI 图标
+shell_apps.rs[IB5S]: F:通过 COM AppsFolder 枚举已注册的 Store 与 Shell 应用并封装成条目 | R:code:src/app_index.rs,code:src/result.rs,code:src/windows/icons.rs | A:entries | S:使用 Shell 解析身份构造启动目标，跳过名称或身份不可读取的注册项
 
 ===D:/Project/my/MiniLauncher/src/history/===
 control.rs[MD7S]: F:通过 WM_COPYDATA 将设置页规则修改提交给持有历史的宿主 | R:code:src/history.rs,code:settings-gui/src/applications.rs,code:src/windows.rs | A:decode,save,applications.update | S:存在宿主时校验规范化配置路径并必须收到接受确认；只有无宿主时才重新读取并直接写盘
