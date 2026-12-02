@@ -104,11 +104,131 @@ pub unsafe fn load(path: &str) -> HICON {
             LR_LOADFROMFILE,
         ) as HICON;
     }
-    let path = wide(path);
+    if shell_namespace {
+        return load_shell(&wide(path), true);
+    }
+
+    let path = executable_path(path).unwrap_or_else(|| wide(path));
+    if let Some(app_id) = execution_alias_app_id(&path) {
+        let icon = load_shell(&wide(&format!("shell:AppsFolder\\{app_id}")), true);
+        if !icon.is_null() {
+            return icon;
+        }
+    }
+    load_shell(&path, false)
+}
+
+fn executable_path(path: &str) -> Option<Vec<u16>> {
+    use std::{path::Path, ptr::null_mut};
+    use windows_sys::Win32::Storage::FileSystem::SearchPathW;
+
+    if path.is_empty() || Path::new(path).file_name()?.to_str()? != path {
+        return None;
+    }
+    let extension = Path::new(path).extension();
+    if extension.is_some_and(|ext| !ext.eq_ignore_ascii_case("exe")) {
+        return None;
+    }
+    let mut resolved = vec![0; 32768];
+    let len = unsafe {
+        SearchPathW(
+            std::ptr::null(),
+            wide(path).as_ptr(),
+            windows_sys::core::w!(".exe"),
+            resolved.len() as u32,
+            resolved.as_mut_ptr(),
+            null_mut(),
+        )
+    } as usize;
+    if len == 0 || len >= resolved.len() {
+        return None;
+    }
+    resolved.truncate(len + 1);
+    Some(resolved)
+}
+
+fn execution_alias_app_id(path: &[u16]) -> Option<String> {
+    use std::{
+        ffi::OsString,
+        fs::OpenOptions,
+        os::windows::{ffi::OsStringExt, fs::OpenOptionsExt, io::AsRawHandle},
+        ptr::{null, null_mut},
+    };
+    use windows_sys::Win32::{
+        Storage::FileSystem::{
+            GetFileAttributesW, FILE_ATTRIBUTE_REPARSE_POINT, FILE_FLAG_OPEN_REPARSE_POINT,
+            INVALID_FILE_ATTRIBUTES,
+        },
+        System::IO::DeviceIoControl,
+    };
+
+    let attributes = unsafe { GetFileAttributesW(path.as_ptr()) };
+    if attributes == INVALID_FILE_ATTRIBUTES || attributes & FILE_ATTRIBUTE_REPARSE_POINT == 0 {
+        return None;
+    }
+
+    let file = OpenOptions::new()
+        .access_mode(0)
+        .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
+        .open(OsString::from_wide(path.strip_suffix(&[0])?))
+        .ok()?;
+    const FSCTL_GET_REPARSE_POINT: u32 = 0x0009_00a8;
+    let mut buffer = [0u8; 16 * 1024];
+    let mut returned = 0;
+    let ok = unsafe {
+        DeviceIoControl(
+            file.as_raw_handle(),
+            FSCTL_GET_REPARSE_POINT,
+            null(),
+            0,
+            buffer.as_mut_ptr().cast(),
+            buffer.len() as u32,
+            &mut returned,
+            null_mut(),
+        )
+    };
+    (ok != 0).then_some(())?;
+    parse_execution_alias(buffer.get(..returned as usize)?)
+}
+
+fn parse_execution_alias(buffer: &[u8]) -> Option<String> {
+    use windows::Win32::System::SystemServices::IO_REPARSE_TAG_APPEXECLINK;
+
+    let tag = u32::from_le_bytes(buffer.get(..4)?.try_into().ok()?);
+    let length = u16::from_le_bytes(buffer.get(4..6)?.try_into().ok()?) as usize;
+    let payload = buffer.get(8..8 + length)?;
+    // The observed AppExecLink v3 layout stores the package family, AUMID,
+    // and executable as UTF-16 strings. Leave other layouts to the Shell.
+    if tag != IO_REPARSE_TAG_APPEXECLINK || !payload.starts_with(&[3, 0, 0, 0]) || length % 2 != 0 {
+        return None;
+    }
+    let strings: Vec<_> = payload[4..]
+        .chunks_exact(2)
+        .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+        .collect();
+    let (family, remainder) = strings.split_at(strings.iter().position(|&unit| unit == 0)?);
+    let remainder = &remainder[1..];
+    let app_id =
+        String::from_utf16(&remainder[..remainder.iter().position(|&unit| unit == 0)?]).ok()?;
+    let (id_family, application) = app_id.split_once('!')?;
+    if family.is_empty()
+        || !id_family.eq_ignore_ascii_case(&String::from_utf16(family).ok()?)
+        || application.is_empty()
+        || !app_id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"._-!".contains(&byte))
+        || application.contains('!')
+    {
+        return None;
+    }
+    Some(app_id)
+}
+
+unsafe fn load_shell(path: &[u16], shell_namespace: bool) -> HICON {
     // Resolve the actual icon resource, including a shortcut's custom icon.
     // The normal system image list only supplies a screen-sized raster, which
     // loses detail when the launcher is shown on a higher-DPI monitor.
-    if let Some(icon) = extract(&path) {
+    if let Some(icon) = extract(path) {
         return icon;
     }
     // Keep compatibility with handlers that cannot extract at the requested size.
@@ -208,6 +328,26 @@ mod tests {
     use windows_sys::Win32::Graphics::Gdi::*;
 
     #[test]
+    #[ignore = "requires an installed Windows Terminal execution alias"]
+    fn execution_alias_uses_the_registered_app_icon() {
+        let alias = executable_path("wt.exe").expect("resolve the execution alias");
+        let app_id = execution_alias_app_id(&alias).expect("read the execution alias app ID");
+        let alias = String::from_utf16(alias.strip_suffix(&[0]).unwrap()).unwrap();
+        let target = format!("shell:AppsFolder\\{app_id}");
+        unsafe {
+            use windows_sys::Win32::System::Com::{
+                CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED,
+            };
+            assert!(CoInitializeEx(std::ptr::null(), COINIT_APARTMENTTHREADED as u32) >= 0);
+            let expected = fingerprint(Path::new(&target));
+            for name in ["wt", "wt.exe", alias.as_str()] {
+                assert_eq!(fingerprint(Path::new(name)), expected, "{name}");
+            }
+            CoUninitialize();
+        }
+    }
+
+    #[test]
     fn shell_application_icon_preserves_high_resolution() {
         let explorer = Path::new(&std::env::var_os("WINDIR").unwrap()).join("explorer.exe");
         unsafe {
@@ -251,8 +391,7 @@ mod tests {
                     .unwrap()
                     .as_nanos()
             ));
-            let source = Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("tests/fixtures/test.ico");
+            let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/test.ico");
             let link: IShellLinkW =
                 CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER).unwrap();
             link.SetPath(PCWSTR(wide(explorer.to_str().unwrap()).as_ptr()))
