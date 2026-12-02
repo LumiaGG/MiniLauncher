@@ -59,12 +59,9 @@ pub(super) fn entries() -> Result<Vec<Entry>> {
                 continue;
             }
             let target = format!("shell:AppsFolder\\{id}");
-            entries.push(Entry::new(
-                title,
-                target.clone(),
-                Action::Open(target),
-                "应用",
-            ));
+            let mut entry = Entry::new(title, target.clone(), Action::Open(target.clone()), "应用");
+            entry.icon_path = Some(target);
+            entries.push(entry);
         }
         Ok(entries)
     }
@@ -88,6 +85,7 @@ mod tests {
             let Action::Open(target) = &app.action else {
                 panic!("expected a Shell launch target");
             };
+            assert_eq!(app.icon_path.as_deref(), Some(target.as_str()));
             let target: Vec<u16> = target.encode_utf16().chain(Some(0)).collect();
             let resolved: IShellItem = unsafe {
                 SHCreateItemFromParsingName(PCWSTR(target.as_ptr()), None)

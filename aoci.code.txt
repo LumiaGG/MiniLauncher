@@ -6,7 +6,7 @@
 AGENTS.md[SG8S]: F:约束插件与宿主解耦、验证与提交发布流程，以及 AOCI 认知的交付和维护 | R:code:docs/plugins.md,code:scripts/publish-release.ps1 | A:- | S:宿主与设置程序只能通过通用协议和清单扩展点感知插件；上下文压缩后必须用新的事件标识完整重载 AOCI
 COPYRIGHT[SV5T]: F:声明原创软件覆盖范围、版权与 GPL-3.0-or-later 授权 | R:code:LICENSE,code:SOURCE.md | A:- | S:第三方材料保留各自许可，当前声明不撤销旧版授权
 Cargo.lock[FV5L]: F:锁定宿主、设置、安装器与第三方依赖解析、来源与校验值，含链接插件使用的 URL 解析依赖 | R:code:Cargo.toml,code:settings-gui/Cargo.toml,code:installer/Cargo.toml | A:- | S:-
-Cargo.toml[FV8T]: F:声明 Rust workspace、宿主及自带插件二进制、Win32 特性与发布构建选项 | R:code:Cargo.lock,code:settings-gui/Cargo.toml,code:installer/Cargo.toml,code:plugins/link-opener/main.rs | A:mini-launcher,link-opener | S:七个自带插件是根包显式 bin；release 使用尺寸优化、LTO 和 panic abort
+Cargo.toml[FV8T]: F:声明 Rust workspace、宿主与自带插件二进制、Win32 特性与发布构建选项 | R:code:Cargo.lock,code:settings-gui/Cargo.toml,code:installer/Cargo.toml,code:src/windows/icons.rs | A:mini-launcher,link-opener | S:七个自带插件是根包显式 bin；release 使用尺寸优化、LTO 和 panic abort；Shell PIDL 解析依赖 Win32_UI_Shell_Common
 LICENSE[SV5L]: F:收录 GNU GPL 第三版完整许可正文 | R:code:COPYRIGHT,code:SOURCE.md | A:- | S:-
 README.md[SG6S]: F:说明 Win32 启动器的搜索、插件、独立设置、快捷键与分发入口 | R:code:docs/plugins.md,code:SOURCE_BUILD.md,code:plugins/link-opener/README.md | A:- | S:便携安装默认从本地默认配置开始；覆盖升级保留已有 data，主动切换模式才迁移
 SOURCE.md[SV5T]: F:指向发行提交对应的源码、构建文档和许可材料 | R:code:SOURCE_BUILD.md,code:LICENSE | A:- | S:-
@@ -295,7 +295,7 @@ web_search.rs[DB6S]: F:校验网页引擎配置、解析独占关键词并构建
 windows.rs[AU9L]: F:管理启动器 Win32 状态，协调窗口、输入、来源、插件胶囊和 UI 事件 | R:code:src/windows/messages.rs,code:src/windows/bootstrap.rs,code:src/windows/text_panel.rs,code:src/providers.rs,code:src/windows/execution.rs | A:State,parse_status_capsule | S:状态胶囊走通用 WM_COPYDATA；查询代次隔离迟到结果；隐藏清理期间阻止窗口过程重新借用状态，清除面板时不请求焦点
 
 ===D:/Project/my/MiniLauncher/src/app_index/===
-shell_apps.rs[IB5S]: F:通过 COM AppsFolder 枚举已注册的 Store 与 Shell 应用并封装成条目 | R:code:src/app_index.rs,code:src/result.rs | A:entries | S:-
+shell_apps.rs[IB5S]: F:通过 COM AppsFolder 枚举已注册的 Store 与 Shell 应用并封装成条目 | R:code:src/app_index.rs,code:src/result.rs,code:src/windows/icons.rs | A:entries | S:显式将 Shell 启动身份设为图标来源，通用条目构造器默认跳过 URI 图标
 
 ===D:/Project/my/MiniLauncher/src/history/===
 control.rs[MD7S]: F:通过 WM_COPYDATA 将设置页规则修改提交给持有历史的宿主 | R:code:src/history.rs,code:settings-gui/src/applications.rs,code:src/windows.rs | A:decode,save,applications.update | S:存在宿主时校验规范化配置路径并必须收到接受确认；只有无宿主时才重新读取并直接写盘
@@ -326,7 +326,7 @@ drag_image.rs[IU5M]: F:以可见行内容创建鼠标跟随的原生拖拽图像
 dragdrop.rs[IU7L]: F:实现原生 OLE 拖拽、数据对象、延迟图片编码及临时导出 | R:code:src/drag_data.rs,code:src/image_cache.rs,code:src/windows/drag_image.rs | A:Ole,Prepared,prepare | S:数据准备不修改系统剪贴板；原图按需从共享资源读取，导出文件由拖动生命周期管理
 dragdrop_tests.rs[TU4S]: F:验证 OLE 文本、图片和文件拖动格式能保留 Unicode 及载荷 | R:code:src/windows/dragdrop.rs | A:- | S:-
 execution.rs[AU8M]: F:执行统一结果动作和插件回调，处理设置启动、历史更新、失败反馈和自动粘贴 | R:code:src/windows/launch.rs,code:src/windows/paste.rs,code:src/windows/query.rs,code:src/result.rs | A:execute_entry,execution_finished,plugin_executed | S:执行 ID 关联异步完成，成功后才写应用历史；不将插件 URI 打开写入应用历史；适用的复制动作完成后才转交粘贴
-icons.rs[IU5M]: F:从目标或 Shell 应用提取 Windows 图标并用 WIC 重采样 | R:code:src/windows/rows.rs,code:src/windows/query.rs | A:load,load_scaled,clear_thread_cache | S:-
+icons.rs[IU5M]: F:提取 Windows 文件、快捷方式和 Shell 应用图标并用 WIC 重采样 | R:code:src/windows/bootstrap.rs,code:src/windows/query.rs,code:src/windows/render.rs | A:load,load_scaled,clear_thread_cache | S:Shell 命名空间图标回退时以 PIDL 查询系统图像列表；普通路径直接查询，保持快捷方式自定义图标与无箭头样式
 input.rs[IU4T]: F:提供 Win32 输入长度限制与结束当前 IMM32 组合的入口 | R:code:src/windows/messages.rs,code:src/windows/editor/ime.rs | A:MAX_LENGTH,complete_composition | S:-
 item_menu.rs[EU8L]: F:构建自绘结果、范围、状态及确认菜单，管理键鼠导航和动画生命周期 | R:code:src/windows/scope.rs,code:src/windows/execution.rs,code:src/windows/accessibility/tree.rs,code:src/windows/animation.rs | A:Menu | S:确认菜单独立于初始动作选取；范围 Alt 导航在按键释放后提交选项
 launch.rs[IB5S]: F:在后台 COM 线程处理粘贴、Shell 打开和外部命令，向界面回报执行结果 | R:code:src/windows/execution.rs,code:src/windows.rs,code:src/windows/paste.rs | A:Task,start | S:桌面视图须先取 IDispatch 再转为双接口；代理在同一 COM 线程预热、复用和释放。断开时重连，调用中途失联时避免重复启动；无代理和显式提权走本地 Shell。

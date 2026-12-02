@@ -87,9 +87,12 @@ unsafe fn resample(source: HICON, size: i32) -> windows::core::Result<HICON> {
 
 /// Returns an owned icon. Explicit ICO files bypass Shell file associations.
 pub unsafe fn load(path: &str) -> HICON {
-    if std::path::Path::new(path)
-        .extension()
-        .is_some_and(|extension| extension.eq_ignore_ascii_case("ico"))
+    let shell_namespace = mini_launcher::result::uri_scheme(path)
+        .is_some_and(|scheme| scheme.eq_ignore_ascii_case("shell"));
+    if !shell_namespace
+        && std::path::Path::new(path)
+            .extension()
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("ico"))
     {
         // Preserve the source resolution for monitors above 100% DPI.
         return LoadImageW(
@@ -110,13 +113,33 @@ pub unsafe fn load(path: &str) -> HICON {
     }
     // Keep compatibility with handlers that cannot extract at the requested size.
     let mut info: SHFILEINFOW = zeroed();
+    let mut pidl = std::ptr::null_mut();
+    let (source, flags) = if shell_namespace {
+        if SHParseDisplayName(
+            path.as_ptr(),
+            std::ptr::null_mut(),
+            &mut pidl,
+            0,
+            std::ptr::null_mut(),
+        ) < 0
+            || pidl.is_null()
+        {
+            return std::ptr::null_mut();
+        }
+        (pidl.cast_const().cast(), SHGFI_PIDL)
+    } else {
+        (path.as_ptr(), 0)
+    };
     let image_list = SHGetFileInfoW(
-        path.as_ptr(),
+        source,
         0,
         &mut info,
         size_of::<SHFILEINFOW>() as u32,
-        SHGFI_SYSICONINDEX | SHGFI_LARGEICON,
+        flags | SHGFI_SYSICONINDEX | SHGFI_LARGEICON,
     ) as HIMAGELIST;
+    if !pidl.is_null() {
+        windows_sys::Win32::System::Com::CoTaskMemFree(pidl.cast());
+    }
     // Copy the base image only, preserving shortcut-specific icons without arrows.
     if image_list == 0 {
         std::ptr::null_mut()

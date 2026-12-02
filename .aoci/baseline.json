@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-21T06:27:20Z",
-  "updated_at": "2026-12-01T07:25:55Z",
+  "updated_at": "2026-12-02T06:23:51Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -35,9 +35,9 @@
     },
     "Cargo.toml": {
       "role": "index",
-      "sha256": "384156772dc056bbdab6811bf71da6c1a15b3650893b7b2ec879e289212cd90e",
-      "size": 2523,
-      "normalized_sha256": "384156772dc056bbdab6811bf71da6c1a15b3650893b7b2ec879e289212cd90e"
+      "sha256": "7dcaa38db8a1c667570a27e6670901ca279455b650c68122f429c4d2287bf769",
+      "size": 2552,
+      "normalized_sha256": "7dcaa38db8a1c667570a27e6670901ca279455b650c68122f429c4d2287bf769"
     },
     "LICENSE": {
       "role": "index",
@@ -70,9 +70,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "11463b6775416b0351e1d7a1316a293e04c4f1ec6657852787173595c3f5e4fd",
-      "size": 65444,
-      "normalized_sha256": "11463b6775416b0351e1d7a1316a293e04c4f1ec6657852787173595c3f5e4fd"
+      "sha256": "31bd618f3f61123dee4132fc9801da1e52468c934131fbcd9cdcdde76e6ed9ac",
+      "size": 65793,
+      "normalized_sha256": "31bd618f3f61123dee4132fc9801da1e52468c934131fbcd9cdcdde76e6ed9ac"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -1224,9 +1224,9 @@
     },
     "src/app_index/shell_apps.rs": {
       "role": "index",
-      "sha256": "46d9c29535df3662d33aed213b752ad0f74c0f5733895196192fee1eabcabef0",
-      "size": 4780,
-      "normalized_sha256": "46d9c29535df3662d33aed213b752ad0f74c0f5733895196192fee1eabcabef0"
+      "sha256": "3997e821dcd8c6a892724bf98bd1912a9a1c2761c9f1a93a406fc39a6536f55c",
+      "size": 4861,
+      "normalized_sha256": "3997e821dcd8c6a892724bf98bd1912a9a1c2761c9f1a93a406fc39a6536f55c"
     },
     "src/calculator.rs": {
       "role": "index",
@@ -1602,9 +1602,9 @@
     },
     "src/windows/icons.rs": {
       "role": "index",
-      "sha256": "d7564d0b5d9cea3c886fb34796a447bb0d7688f02e176e6bee1f51fd67763432",
-      "size": 11911,
-      "normalized_sha256": "d7564d0b5d9cea3c886fb34796a447bb0d7688f02e176e6bee1f51fd67763432"
+      "sha256": "1fe952945b0576c4ce2dc387e4118ec570032ca0b972db355e3f3d191be816e8",
+      "size": 12634,
+      "normalized_sha256": "1fe952945b0576c4ce2dc387e4118ec570032ca0b972db355e3f3d191be816e8"
     },
     "src/windows/input.rs": {
       "role": "index",
