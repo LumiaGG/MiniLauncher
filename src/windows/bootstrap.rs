@@ -118,7 +118,6 @@ pub fn run() -> Result<(), String> {
         let sender = event_sender.clone();
         let emit: providers::Emit =
             Arc::new(move |update| send_event(&sender, thread_hwnd, UiEvent::Provider(update)));
-        let everything = crate::everything::Client::start(emit.clone(), latest_generation.clone());
         let sender = event_sender.clone();
         let executed: crate::plugins::Executed = Arc::new(move |id, result| {
             send_event(&sender, thread_hwnd, UiEvent::PluginExecuted { id, result })
@@ -244,7 +243,6 @@ pub fn run() -> Result<(), String> {
             settings,
             index: Arc::new(Vec::new()),
             latest_generation,
-            everything,
             plugins,
             history: Arc::new(config::load_history()),
             viewport: Viewport::default(),

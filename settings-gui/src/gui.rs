@@ -28,11 +28,10 @@ mod web;
 use fields::Field;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 
-const PAGES: [&str; 8] = [
+const PAGES: [&str; 7] = [
     "常规",
     "外观",
     "应用搜索",
-    "文件搜索",
     "网页搜索",
     "插件",
     "范围菜单",
@@ -42,7 +41,7 @@ const PAGES: [&str; 8] = [
 // The default bundle lacks the icons used by the navigation and drag handles.
 gpui_kit::assets::icon_assets!(
     ExtraIcons,
-    [GripVertical, Blocks, FolderSearch, ListOrdered]
+    [GripVertical, Blocks, ListOrdered]
 );
 struct AppAssets;
 impl AssetSource for AppAssets {
@@ -95,7 +94,7 @@ pub fn run(draft: Draft, plugins: bool, instance: Instance, startup_error: Optio
                 |window, cx| {
                     let view = cx.new(|cx| {
                         let mut view =
-                            Settings::new(draft, if plugins { 5 } else { 0 }, window, cx);
+                            Settings::new(draft, if plugins { 4 } else { 0 }, window, cx);
                         view.error = startup_error;
                         view
                     });
@@ -223,12 +222,11 @@ impl Settings {
                     .map(|k| vec![key(k)])
                     .collect(),
                 2 => vec![vec![key("application_priority")]],
-                3 => vec![vec![key("everything")]],
-                4 => ["enabled", "mode", "default_engine"]
+                3 => ["enabled", "mode", "default_engine"]
                     .iter()
                     .map(|k| vec![key("web_search"), key(k)])
                     .collect(),
-                5 => ["enabled", "max_processes", "directories"]
+                4 => ["enabled", "max_processes", "directories"]
                     .iter()
                     .map(|k| vec![key("plugins"), key(k)])
                     .collect(),
@@ -240,7 +238,7 @@ impl Settings {
                 self.add_fields(path, value, window, cx);
             }
         }
-        if self.page == 5 && self.plugin.is_none() {
+        if self.page == 4 && self.plugin.is_none() {
             let priorities: Vec<_> = self
                 .catalog
                 .iter()
@@ -256,7 +254,7 @@ impl Settings {
                 );
             }
         }
-        if self.page == 6 {
+        if self.page == 5 {
             self.build_scope(window, cx);
         }
         if self.page == 2 && self.plugin.is_none() {
@@ -295,7 +293,7 @@ impl Settings {
             }
         }
         self.scope_error = None;
-        if self.page == 6 {
+        if self.page == 5 {
             match self.collect_scope(cx) {
                 Ok(items) => changes.push((vec![key("scope_menu"), key("items")], items)),
                 Err(error) => {
@@ -823,10 +821,9 @@ fn page_icon(page: usize) -> Glyph {
         0 => Glyph::Settings,
         1 => Glyph::Palette,
         2 => Glyph::Search,
-        3 => Glyph::FolderSearch,
-        4 => Glyph::Globe,
-        5 => Glyph::Blocks,
-        6 => Glyph::ListOrdered,
+        3 => Glyph::Globe,
+        4 => Glyph::Blocks,
+        5 => Glyph::ListOrdered,
         _ => Glyph::Info,
     }
 }
@@ -936,7 +933,7 @@ impl Render for Settings {
             .map(|p| p.name.clone())
             .unwrap_or_else(|| PAGES[self.page].into());
         let controls = self.render_fields(cx);
-        let plugin_page = self.page == 5 && self.plugin.is_none();
+        let plugin_page = self.page == 4 && self.plugin.is_none();
         let mut content: Vec<AnyElement> = vec![];
         content.extend(controls);
         if self.page == 2 && self.plugin.is_none() {
@@ -1037,7 +1034,7 @@ impl Render for Settings {
                 content.push(editor.render(self.busy, cx));
             }
         }
-        if self.page == 4 && self.plugin.is_none() {
+        if self.page == 3 && self.plugin.is_none() {
             content.push(
                 div()
                     .when(self.section_off("web_search"), |el| el.opacity(0.5))
@@ -1045,10 +1042,10 @@ impl Render for Settings {
                     .into_any_element(),
             );
         }
-        if self.page == 6 && self.plugin.is_none() {
+        if self.page == 5 && self.plugin.is_none() {
             content.push(self.render_scope(cx));
         }
-        if self.page == 7 && self.plugin.is_none() {
+        if self.page == 6 && self.plugin.is_none() {
             content.extend(self.render_about(cx));
         }
         div()

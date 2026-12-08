@@ -1,4 +1,4 @@
-# 根配置必须放在 [web_search]、[everything]、[plugins]、[aliases] 等表名之前。
+# 根配置必须放在 [web_search]、[plugins]、[aliases] 等表名之前。
 # 保存后自动生效；配置错误或快捷键被占用时继续使用上一次有效配置。
 
 # 基础设置：以下配置必须位于所有 [分组] 之前。
@@ -27,18 +27,6 @@ application_priority = 0
 # 应用别名：名称 = '应用或目录的完整路径'
 # vscode = 'C:\Program Files\Microsoft VS Code\Code.exe'
 # projects = 'D:\Project'
-
-[everything]
-enabled = true
-# 与应用、插件使用相同的优先级尺度
-priority = 0
-keyword = "e"
-# 是否在综合搜索中包含文件结果
-global_search = false
-# 文件结果数量 1–1000
-max_results = 200
-# 查询超时 100–5000 毫秒
-timeout_ms = 1000
 
 [web_search]
 enabled = true
@@ -69,13 +57,8 @@ max_processes = 2
 [scope_menu]
 # 菜单项顺序即显示顺序；visible 仅控制菜单，来源仍跟随自身启用开关。
 # name 留空沿用来源名称；新引擎及插件自动追加。
-# shortcut 可设为 "Alt+0" 至 "Alt+9"，设为 "" 禁用；不填写时综合、文件、默认网页分别沿用 Alt+1/2/3。
+# shortcut 可设为 "Alt+0" 至 "Alt+9"，设为 "" 禁用；综合和默认网页分别默认使用 Alt+1 和 Alt+3。
 [[scope_menu.items]]
 id = "all"
-name = ""
-visible = true
-
-[[scope_menu.items]]
-id = "files"
 name = ""
 visible = true

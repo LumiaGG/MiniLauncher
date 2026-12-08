@@ -113,7 +113,7 @@ impl Draft {
     pub fn validate_field(&self, path: &[Part], candidate: &Value) -> Result<(), String> {
         let name = path_name(path);
         match name.as_str() {
-            "application_priority" | "everything.priority" => {
+            "application_priority" => {
                 let n = candidate.as_integer().ok_or("优先级必须为整数")?;
                 i32::try_from(n).map_err(|_| "优先级必须在 -2147483648 至 2147483647 之间")?;
             }
@@ -151,28 +151,6 @@ impl Draft {
                     .ok_or("搜索栏宽度必须是整数 (480–1440)")?;
                 if !(480..=1440).contains(&n) {
                     return Err("window_width 必须为 480–1440（逻辑像素）".into());
-                }
-            }
-            "everything.keyword" => {
-                let s = candidate.as_str().ok_or("触发关键词必须是字符串")?.trim();
-                if s.is_empty() || s.chars().any(char::is_whitespace) || s.starts_with('>') {
-                    return Err("Everything keyword 必须为单个关键词，且不能使用内置命令".into());
-                }
-            }
-            "everything.max_results" => {
-                let n = candidate
-                    .as_integer()
-                    .ok_or("Everything 结果数量必须是整数 (1–1000)")?;
-                if !(1..=1000).contains(&n) {
-                    return Err("everything.max_results 必须为 1–1000".into());
-                }
-            }
-            "everything.timeout_ms" => {
-                let n = candidate
-                    .as_integer()
-                    .ok_or("超时时间必须是整数 (100–5000)")?;
-                if !(100..=5000).contains(&n) {
-                    return Err("everything.timeout_ms 必须为 100–5000 毫秒".into());
                 }
             }
             "plugins.max_processes" => {
@@ -738,7 +716,6 @@ pub(crate) mod tests {
         let mut draft = fixture.draft();
         for path in [
             vec![key("application_priority")],
-            vec![key("everything"), key("priority")],
         ] {
             draft.validate_field(&path, &Value::Integer(2)).unwrap();
             draft.set(&path, Value::Integer(2)).unwrap();
@@ -753,7 +730,6 @@ pub(crate) mod tests {
         draft.save(false).unwrap();
         let settings: config::Settings = fixture.draft().value.try_into().unwrap();
         assert_eq!(settings.application_priority, 2);
-        assert_eq!(settings.everything.priority, 2);
     }
 
     #[test]

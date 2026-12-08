@@ -73,17 +73,7 @@ impl State {
         if self.application_index_pending() {
             "正在准备你的应用"
         } else if self.status.is_some() {
-            if self.scope == scope::Scope::Files
-                || self
-                    .query
-                    .context
-                    .as_ref()
-                    .is_some_and(|(_, route, _)| *route == query::Route::Files)
-            {
-                "文件搜索暂不可用"
-            } else {
-                "当前搜索暂不可用"
-            }
+            "当前搜索暂不可用"
         } else {
             "没有找到匹配项"
         }

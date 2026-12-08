@@ -1,0 +1,9 @@
+{
+  "fields": {
+    "executable_path": {
+      "type": "path",
+      "title": "Arke 可执行文件",
+      "description": "选择 arke.exe 的绝对路径。留空时从 PATH 查找。"
+    }
+  }
+}

@@ -94,8 +94,8 @@ fn plugin_priority_ranks_open_actions_across_sources_before_deduplication() {
             .iter()
             .all(|entry| entry.query_priority == priority));
         for sources in [
-            [Source::Apps, Source::Files, Source::Plugins],
-            [Source::Plugins, Source::Files, Source::Apps],
+            [Source::Apps, Source::Plugins],
+            [Source::Plugins, Source::Apps],
         ] {
             let mut groups = Groups::default();
             let mut results = Vec::new();
@@ -104,14 +104,8 @@ fn plugin_priority_ranks_open_actions_across_sources_before_deduplication() {
                     Source::Apps => vec![Entry::new(
                         "app".into(),
                         String::new(),
-                        Action::Open("D:/app".into()),
-                        "应用",
-                    )],
-                    Source::Files => vec![Entry::new(
-                        "file duplicate".into(),
-                        String::new(),
                         Action::Open("D:/shared".into()),
-                        "文件",
+                        "应用",
                     )],
                     Source::Plugins => plugin_entries.clone(),
                 };
@@ -127,11 +121,11 @@ fn plugin_priority_ranks_open_actions_across_sources_before_deduplication() {
             }
             let titles: Vec<_> = results.iter().map(|entry| entry.title.as_str()).collect();
             if priority > 0 {
-                assert_eq!(titles, ["plugin duplicate", "plugin unique", "app"]);
+                assert_eq!(titles, ["plugin duplicate", "plugin unique"]);
             } else {
-                assert_eq!(titles, ["app", "file duplicate", "plugin unique"]);
+                assert_eq!(titles, ["app", "plugin unique"]);
             }
-            // Removing plugin results restores the lower-priority file duplicate.
+            // Removing plugin results restores the lower-priority application duplicate.
             let results = groups.apply(Update {
                 kind: UpdateKind::Results,
                 generation: 1,
@@ -146,7 +140,7 @@ fn plugin_priority_ranks_open_actions_across_sources_before_deduplication() {
                     .iter()
                     .map(|entry| entry.title.as_str())
                     .collect::<Vec<_>>(),
-                ["app", "file duplicate"]
+                ["app"]
             );
         }
     }

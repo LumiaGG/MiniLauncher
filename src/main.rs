@@ -2,7 +2,6 @@
 
 use mini_launcher::{config, hotkey, plugin_config, providers, search};
 #[cfg(windows)]
-mod everything;
 mod list;
 #[cfg(windows)]
 use mini_launcher::plugins;

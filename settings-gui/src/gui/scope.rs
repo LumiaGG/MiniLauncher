@@ -73,12 +73,6 @@ impl Settings {
         };
         let mut sources = vec![
             ("all".to_string(), "综合搜索".to_string(), "内置", true),
-            (
-                "files".into(),
-                "文件搜索".into(),
-                "文件",
-                settings.everything.enabled,
-            ),
         ];
         sources.extend(settings.web_search.engines.iter().map(|e| {
             (

@@ -18,6 +18,8 @@ $versionMatch = [regex]::Match($cargoManifest, '(?m)^version\s*=\s*"([^"]+)"')
 if (-not $versionMatch.Success) { throw '无法读取 Cargo.toml 版本号' }
 $version = $versionMatch.Groups[1].Value
 $pluginIds = @('path-opener', 'link-opener', 'two-factor', 'clipboard-history', 'caffeine', 'process-killer', 'piin')
+$optionalPluginIds = @('everything-search', 'arke-search')
+$archivePluginIds = $pluginIds + $optionalPluginIds
 
 function Copy-PackageFile([string]$Source, [string]$Destination) {
     if (-not (Test-Path -LiteralPath $Source -PathType Leaf)) {
@@ -128,7 +130,7 @@ try {
         Set-Content -LiteralPath $settingsStamp -Value $settingsFingerprint -Encoding utf8
     }
     $releaseBinaries = @($settingsExecutable, (Join-Path $binaryPath 'mini-launcher.exe'))
-    $releaseBinaries += $pluginIds | ForEach-Object { Join-Path $binaryPath "$_.exe" }
+    $releaseBinaries += $archivePluginIds | ForEach-Object { Join-Path $binaryPath "$_.exe" }
     & python -B "$PSScriptRoot\check-binary-paths.py" @pathCheckArguments --files @releaseBinaries
     if ($LASTEXITCODE -ne 0) { throw '发行程序包含本机构建路径，停止打包。' }
     $revision = & git rev-parse --short HEAD
@@ -174,7 +176,6 @@ mini-launcher-config.exe 需与主程序放在同一目录；Ctrl+S 保存全部
 在基础设置中关闭便携模式后，重启迁移到 %APPDATA%\MiniLauncher；原数据保留。
 更新时保留 data 和 portable.toml。
 优先使用已安装的 Noto Sans SC，未安装时回退微软雅黑 UI；无需额外字体即可运行。
-Everything 文件搜索需自行安装并运行 Everything 客户端。
 
 自带插件在同批发行目录中单独提供。将插件 ZIP 中的整个插件目录解压到
 安装目录的 data\plugins（关闭便携模式后为 %APPDATA%\MiniLauncher\plugins），然后从托盘“重新加载配置 / 扫描应用”。
@@ -186,7 +187,7 @@ GPL-3.0-or-later；许可正文见 LICENSE，第三方声明见 THIRD_PARTY_NOTI
     Set-Content -LiteralPath (Join-Path $hostPath 'README.md') -Value $hostReadme -Encoding utf8
     Compress-Archive -LiteralPath $hostPath -DestinationPath (Join-Path $archivesPath 'MiniLauncher-Portable-windows-x64.zip') -CompressionLevel Optimal
 
-    foreach ($id in $pluginIds) {
+    foreach ($id in $archivePluginIds) {
         $pluginSource = Join-Path $projectRoot "plugins\$id"
         $manifestPath = Join-Path $pluginSource 'plugin.json'
         $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
@@ -251,6 +252,8 @@ GPL-3.0-or-later；许可正文见 LICENSE，第三方声明见 THIRD_PARTY_NOTI
 - piin-windows-x64.zip：文本及图片备注插件，关键词 piin / note，支持手动保存与置顶。
 - caffeine-windows-x64.zip：防休眠与屏幕常亮插件，关键词 caf / caffeine / awake，支持定时关闭。
 - process-killer-windows-x64.zip：进程与端口管理插件，关键词 port / kill / ps。
+- everything-search-windows-x64.zip：独立 Everything 搜索插件，关键词 e。
+- arke-search-windows-x64.zip：独立 Arke 搜索插件，关键词 arke。
 - LICENSE / COPYRIGHT / THIRD_PARTY_NOTICES.html / SOURCE.md：项目许可、第三方声明及源码获取说明。
 - unpacked\MiniLauncher\：已解压的宿主程序、配置示例和说明。
 - unpacked\path-opener\、unpacked\link-opener\、unpacked\two-factor\、unpacked\clipboard-history\、unpacked\caffeine\、unpacked\process-killer\、unpacked\piin\：已解压的插件。
@@ -283,7 +286,7 @@ GPL-3.0-or-later；许可正文见 LICENSE，第三方声明见 THIRD_PARTY_NOTI
         Copy-PackageFile $file.FullName (Join-Path $outputPath $file.Name)
     }
     $unpackedPath = Join-Path $outputPath 'unpacked'
-    foreach ($name in @('MiniLauncher') + $pluginIds) {
+    foreach ($name in @('MiniLauncher') + $archivePluginIds) {
         Copy-PackageDirectory (Join-Path $stagingPath $name) (Join-Path $unpackedPath $name)
     }
     Write-Output "发行文件已生成：$outputPath"

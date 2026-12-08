@@ -8,7 +8,6 @@ use windows::Win32::Graphics::DirectWrite::*;
 pub(super) enum Scope {
     #[default]
     All,
-    Files,
     Web(String),
     Plugin(String),
 }
@@ -17,14 +16,13 @@ impl Scope {
     pub(super) fn id(&self) -> String {
         match self {
             Self::All => "all".into(),
-            Self::Files => "files".into(),
             Self::Web(id) => format!("web:{id}"),
             Self::Plugin(id) => format!("plugin:{id}"),
         }
     }
     fn group(&self) -> u8 {
         match self {
-            Self::All | Self::Files => 0,
+            Self::All => 0,
             Self::Web(_) => 1,
             Self::Plugin(_) => 2,
         }
@@ -32,7 +30,6 @@ impl Scope {
     pub(super) fn symbol(&self) -> &'static str {
         match self {
             Self::All => "\u{E721}",
-            Self::Files => "\u{E8B7}",
             Self::Web(_) => "\u{E774}",
             Self::Plugin(_) => "\u{EA86}",
         }
@@ -52,7 +49,6 @@ impl State {
         }
         match &self.scope {
             Scope::All => "综合",
-            Scope::Files => "文件",
             Scope::Web(id) => self
                 .settings
                 .web_search
@@ -71,7 +67,6 @@ impl State {
     pub(super) fn validate_scope(&mut self) {
         let valid = match &self.scope {
             Scope::All => true,
-            Scope::Files => self.settings.everything.enabled,
             Scope::Web(id) => {
                 self.settings.web_search.enabled
                     && self.settings.web_search.engines.iter().any(|e| &e.id == id)
@@ -286,9 +281,6 @@ impl State {
 
     pub(super) fn available_scopes(&self) -> Vec<(Scope, String)> {
         let mut choices = vec![(Scope::All, "综合搜索".into())];
-        if self.settings.everything.enabled {
-            choices.push((Scope::Files, "文件搜索".into()));
-        }
         if self.settings.web_search.enabled {
             choices.extend(self.settings.web_search.engines.iter().map(|engine| {
                 (Scope::Web(engine.id.clone()), engine.name.clone())

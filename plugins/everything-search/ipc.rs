@@ -1,18 +1,9 @@
 //! Everything's documented Unicode IPC v1, without a bundled SDK DLL.
-use crate::{
-    config::EverythingSettings,
-    providers::{self, Emit, Source, Update},
-    search::{Action, Entry},
-};
 use std::{
     mem::zeroed,
     path::PathBuf,
     ptr::{null, null_mut},
-    sync::{
-        atomic::{AtomicU64, Ordering},
-        mpsc::{self, Receiver, Sender},
-        Arc,
-    },
+    sync::mpsc::{self, Receiver, Sender},
 };
 use windows_sys::Win32::{
     Foundation::*,
@@ -22,18 +13,18 @@ use windows_sys::Win32::{
 
 const WORK: u32 = WM_APP + 1;
 const TIMER: usize = 1;
-pub struct Query {
-    pub scoped: bool,
-    pub generation: u64,
+struct Query {
     pub text: String,
-    pub settings: EverythingSettings,
+    pub max_results: usize,
+    pub timeout_ms: u32,
+    reply: Sender<Result<(Vec<Hit>, usize), String>>,
 }
 pub struct Client {
     sender: Sender<Query>,
     window: usize,
 }
 impl Client {
-    pub fn start(emit: Emit, latest: Arc<AtomicU64>) -> Self {
+    pub fn start() -> Self {
         let (sender, receiver) = mpsc::channel();
         let (ready, window) = mpsc::sync_channel(1);
         std::thread::spawn(move || unsafe {
@@ -62,8 +53,6 @@ impl Client {
             );
             let mut host = Box::new(Host {
                 receiver,
-                emit,
-                latest,
                 current: None,
                 reply_id: 1,
             });
@@ -88,12 +77,25 @@ impl Client {
             window: window.recv().unwrap_or(0),
         }
     }
-    pub fn query(&self, query: Query) {
-        if self.sender.send(query).is_ok() && self.window != 0 {
-            unsafe {
-                PostMessageW(self.window as HWND, WORK, 0, 0);
-            }
+    pub fn query(&self, text: &str, max_results: usize) -> Result<(Vec<Hit>, usize), String> {
+        let (reply, result) = mpsc::channel();
+        if self.window == 0
+            || self
+                .sender
+                .send(Query {
+                    text: text.into(),
+                    max_results,
+                    timeout_ms: 1000,
+                    reply,
+                })
+                .is_err()
+            || unsafe { PostMessageW(self.window as HWND, WORK, 0, 0) } == 0
+        {
+            return Err("无法初始化 Everything IPC".into());
         }
+        result
+            .recv_timeout(std::time::Duration::from_millis(1400))
+            .map_err(|_| "Everything 查询超时")?
     }
 }
 impl Drop for Client {
@@ -106,79 +108,35 @@ impl Drop for Client {
     }
 }
 
-struct Pending {
-    generation: u64,
-    exclusive: bool,
-    max_results: usize,
+pub struct Hit {
+    pub title: String,
+    pub path: String,
+    pub directory: bool,
 }
 struct Host {
     receiver: Receiver<Query>,
-    emit: Emit,
-    latest: Arc<AtomicU64>,
-    current: Option<Pending>,
+    current: Option<Query>,
     reply_id: u32,
 }
 impl Host {
-    fn finish(&mut self, entries: Vec<Entry>, status: Option<String>) {
+    fn finish(&mut self, result: Result<(Vec<Hit>, usize), String>) {
         if let Some(pending) = self.current.take() {
-            if pending.generation == self.latest.load(Ordering::Relaxed) {
-                (self.emit)(Update {
-                    kind: crate::providers::UpdateKind::Results,
-                    generation: pending.generation,
-                    source: Source::Files,
-                    entries,
-                    exclusive: pending.exclusive,
-                    pending: false,
-                    status,
-                });
-            }
+            let _ = pending.reply.send(result);
         }
     }
     unsafe fn query(&mut self, hwnd: HWND) {
-        let Ok(mut request) = self.receiver.try_recv() else {
+        let Ok(request) = self.receiver.try_recv() else {
             return;
         };
-        while let Ok(next) = self.receiver.try_recv() {
-            request = next;
-        }
         KillTimer(hwnd, TIMER);
-        self.current = None;
-        if request.generation != self.latest.load(Ordering::Relaxed) {
-            return;
-        }
-        let route = if request.scoped && request.settings.enabled {
-            Some((request.text.trim(), true))
-        } else {
-            providers::files_query(&request.text, &request.settings)
-        };
-        let (text, exclusive) = route.unwrap_or(("", false));
-        self.current = Some(Pending {
-            generation: request.generation,
-            exclusive,
-            max_results: request.settings.max_results,
-        });
-        if route.is_none() {
-            self.finish(Vec::new(), None);
-            return;
-        }
-        if text.is_empty() {
-            self.finish(
-                Vec::new(),
-                Some(format!(
-                    "输入 {} 文件名，支持 Everything 搜索语法",
-                    request.settings.keyword
-                )),
-            );
-            return;
-        }
+        self.current = Some(request);
         let everything = FindWindowW(wide("EVERYTHING_TASKBAR_NOTIFICATION").as_ptr(), null());
         if everything.is_null() {
-            self.finish(
-                Vec::new(),
-                Some("未检测到 Everything 客户端，请先启动 Everything".into()),
-            );
+            self.finish(Err("未检测到 Everything 客户端，请先启动 Everything".into()));
             return;
         }
+        let request = self.current.as_ref().unwrap();
+        let timeout_ms = request.timeout_ms;
         self.reply_id = self.reply_id.wrapping_add(1).max(1);
         let mut payload = Vec::new();
         for value in [
@@ -186,11 +144,11 @@ impl Host {
             self.reply_id,
             0,
             0,
-            request.settings.max_results as u32,
+            request.max_results as u32,
         ] {
             payload.extend(value.to_le_bytes());
         }
-        for unit in text.encode_utf16().chain(Some(0)) {
+        for unit in request.text.encode_utf16().chain(Some(0)) {
             payload.extend(unit.to_le_bytes());
         }
         let copy = COPYDATASTRUCT {
@@ -198,15 +156,6 @@ impl Host {
             cbData: payload.len() as u32,
             lpData: payload.as_mut_ptr() as _,
         };
-        (self.emit)(Update {
-            kind: crate::providers::UpdateKind::State,
-            generation: request.generation,
-            source: Source::Files,
-            entries: Vec::new(),
-            exclusive,
-            pending: true,
-            status: None,
-        });
         let mut result = 0usize;
         if SendMessageTimeoutW(
             everything,
@@ -219,9 +168,9 @@ impl Host {
         ) == 0
             || result == 0
         {
-            self.finish(Vec::new(), Some("Everything IPC 不可用或没有响应".into()));
+            self.finish(Err("Everything IPC 不可用或没有响应".into()));
         } else {
-            SetTimer(hwnd, TIMER, request.settings.timeout_ms as u32, None);
+            SetTimer(hwnd, TIMER, timeout_ms, None);
         }
     }
 }
@@ -249,29 +198,17 @@ unsafe extern "system" fn window_proc(
             }
             KillTimer(hwnd, TIMER);
             if copy.lpData.is_null() || copy.cbData > 8 * 1024 * 1024 {
-                host.finish(Vec::new(), Some("Everything 返回了无效数据".into()));
+                host.finish(Err("Everything 返回了无效数据".into()));
                 return 1;
             }
             let bytes = std::slice::from_raw_parts(copy.lpData as *const u8, copy.cbData as usize);
             let limit = host.current.as_ref().unwrap().max_results;
-            match parse_reply(bytes, limit) {
-                Ok((entries, total)) => {
-                    let status = (total > entries.len()).then(|| {
-                        format!(
-                            "显示前 {} / {} 个文件结果，请补充关键词缩小范围",
-                            entries.len(),
-                            total
-                        )
-                    });
-                    host.finish(entries, status);
-                }
-                Err(error) => host.finish(Vec::new(), Some(error)),
-            }
+            host.finish(parse_reply(bytes, limit));
             1
         }
         WM_TIMER => {
             KillTimer(hwnd, TIMER);
-            host.finish(Vec::new(), Some("Everything 查询超时，请重试".into()));
+            host.finish(Err("Everything 查询超时，请重试".into()));
             0
         }
         WM_CLOSE => {
@@ -317,7 +254,7 @@ fn string(bytes: &[u8], offset: usize, minimum: usize) -> Result<String, String>
     }
     Err("Everything 字符串缺少终止符".into())
 }
-fn parse_reply(bytes: &[u8], limit: usize) -> Result<(Vec<Entry>, usize), String> {
+fn parse_reply(bytes: &[u8], limit: usize) -> Result<(Vec<Hit>, usize), String> {
     let total = dword(bytes, 8)? as usize;
     let count = dword(bytes, 20)? as usize;
     if count > limit || count > 1000 {
@@ -336,12 +273,12 @@ fn parse_reply(bytes: &[u8], limit: usize) -> Result<(Vec<Entry>, usize), String
             .join(&name)
             .to_string_lossy()
             .into_owned();
-        let kind = if dword(bytes, item)? & 1 != 0 {
-            "文件夹"
-        } else {
-            "文件"
-        };
-        entries.push(Entry::new(name, path.clone(), Action::Open(path), kind));
+        let directory = dword(bytes, item)? & 1 != 0;
+        entries.push(Hit {
+            title: name,
+            path,
+            directory,
+        });
     }
     Ok((entries, total))
 }

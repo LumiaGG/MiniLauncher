@@ -12,8 +12,6 @@ hotkey = "Ctrl+Alt+Shift+F12"
 start_at_login = false
 [plugins]
 enabled = false
-[everything]
-enabled = false
 [web_search]
 enabled = false
 '@ | Set-Content -LiteralPath $settingsPath -Encoding utf8

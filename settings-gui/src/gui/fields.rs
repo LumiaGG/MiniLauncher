@@ -372,7 +372,7 @@ impl Settings {
                 if value.is_integer() {
                     let mut state = state.step(1.0);
                     let bounds = match name.as_str() {
-                        "application_priority" | "everything.priority" => {
+                        "application_priority" => {
                             Some((i32::MIN as f64, i32::MAX as f64))
                         }
                         _ if plugin_field && leaf == "priority" => {
@@ -381,8 +381,6 @@ impl Settings {
                         "window_width" => Some((480., 1440.)),
                         "max_results" => Some((1., 8.)),
                         "plugins.max_processes" => Some((1., 4.)),
-                        "everything.max_results" => Some((1., 1000.)),
-                        "everything.timeout_ms" => Some((100., 5000.)),
                         _ => None,
                     };
                     if let Some((min, max)) = bounds {
@@ -879,7 +877,7 @@ impl Settings {
         );
         let mut groups: Vec<(&'static str, bool, Vec<AnyElement>)> = vec![];
         for (index, field) in self.fields.iter().enumerate() {
-            if self.page == 5
+            if self.page == 4
                 && self.plugin.is_none()
                 && matches!(field.path.as_slice(), [Part::Key(section), Part::Key(_), Part::Key(leaf)] if section == "plugins" && leaf == "priority")
             {
@@ -973,12 +971,6 @@ const LAYOUT: &[(&str, &str)] = &[
     ("window_width", "搜索栏"),
     ("max_results", "搜索栏"),
     ("application_priority", "综合搜索"),
-    ("everything.enabled", ""),
-    ("everything.keyword", "触发方式"),
-    ("everything.global_search", "触发方式"),
-    ("everything.priority", "综合搜索"),
-    ("everything.max_results", "查询选项"),
-    ("everything.timeout_ms", "查询选项"),
     ("web_search.enabled", ""),
     ("web_search.mode", "展示"),
     ("web_search.default_engine", "展示"),
@@ -1005,17 +997,8 @@ fn describe(name: &str) -> Option<(&'static str, &'static str)> {
     Some(match name {
         "application_priority" => (
             "应用搜索优先级",
-            "与文件搜索、插件一起排序，数值越大越靠前；默认 0。",
+            "与插件结果一起排序，数值越大越靠前。默认 0。",
         ),
-        "everything.priority" => (
-            "文件搜索优先级",
-            "与应用搜索、插件一起排序，数值越大越靠前；默认 0。",
-        ),
-        "everything.enabled" => ("启用文件搜索", "关闭后文件搜索不可用。"),
-        "everything.keyword" => ("触发关键词", "输入此关键词后进入文件搜索。"),
-        "everything.global_search" => ("参与综合搜索", "在综合搜索结果中包含文件。"),
-        "everything.max_results" => ("文件结果数量", "1–1000 条。"),
-        "everything.timeout_ms" => ("查询超时", "100–5000 毫秒。"),
         "web_search.enabled" => ("启用网页搜索", "关闭后所有网页搜索引擎不可用。"),
         "web_search.mode" => ("结果展示方式", "决定网页搜索结果何时出现在综合搜索中。"),
         "web_search.default_engine" => ("默认搜索引擎", "综合搜索时使用的引擎。"),
@@ -1168,7 +1151,7 @@ mod tests {
     }
     #[test]
     fn enabled_switches_sort_before_the_rest_of_their_section() {
-        for section in ["everything", "web_search", "plugins"] {
+        for section in ["web_search", "plugins"] {
             let master = layout(&format!("{section}.enabled")).1;
             assert!(LAYOUT_NAMES
                 .iter()
@@ -1179,9 +1162,6 @@ mod tests {
         assert!(layout("plugins.demo.keywords").1 < layout("plugins.demo.other").1);
     }
     const LAYOUT_NAMES: &[&str] = &[
-        "everything.enabled",
-        "everything.keyword",
-        "everything.timeout_ms",
         "web_search.enabled",
         "web_search.mode",
         "plugins.enabled",

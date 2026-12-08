@@ -1,11 +1,10 @@
-use crate::{config::EverythingSettings, search::Entry};
+use crate::search::Entry;
 use std::collections::HashSet;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Source {
     Apps = 0,
-    Files = 1,
-    Plugins = 2,
+    Plugins = 1,
 }
 
 pub struct Update {
@@ -29,20 +28,20 @@ pub type Emit = std::sync::Arc<dyn Fn(Update) + Send + Sync>;
 
 #[derive(Default)]
 pub struct Groups {
-    groups: [Vec<Entry>; 3],
+    groups: [Vec<Entry>; 2],
     exclusive: Option<Source>,
-    pub pending: [bool; 3],
-    statuses: [Option<String>; 3],
-    refreshed: [bool; 3],
-    priorities: [i32; 2],
+    pub pending: [bool; 2],
+    statuses: [Option<String>; 2],
+    refreshed: [bool; 2],
+    application_priority: i32,
 }
 
 impl Groups {
-    pub fn set_priorities(&mut self, apps: i32, files: i32) {
-        self.priorities = [apps, files];
+    pub fn set_application_priority(&mut self, priority: i32) {
+        self.application_priority = priority;
     }
 
-    pub fn begin(&mut self, pending: [bool; 3], retain: bool, exclusive: Option<Source>) {
+    pub fn begin(&mut self, pending: [bool; 2], retain: bool, exclusive: Option<Source>) {
         if !retain {
             *self = Self::default();
         }
@@ -54,7 +53,7 @@ impl Groups {
         self.pending = pending;
         self.exclusive = exclusive;
         self.statuses = Default::default();
-        self.refreshed = [false; 3];
+        self.refreshed = [false; 2];
     }
 
     pub fn has_results(&self) -> bool {
@@ -93,7 +92,7 @@ impl Groups {
 
     pub fn apply(&mut self, update: Update) -> Vec<Entry> {
         self.update(update);
-        let priorities = self.priorities;
+        let application_priority = self.application_priority;
         let mut entries: Vec<_> = self
             .groups
             .iter()
@@ -107,7 +106,7 @@ impl Groups {
                     let priority = if index == Source::Plugins as usize {
                         entry.query_priority
                     } else {
-                        priorities[index]
+                        application_priority
                     };
                     (priority, entry)
                 })
@@ -148,26 +147,6 @@ impl Groups {
     }
 }
 
-pub fn files_query<'a>(text: &'a str, settings: &EverythingSettings) -> Option<(&'a str, bool)> {
-    if !settings.enabled {
-        return None;
-    }
-    let trimmed = text.trim();
-    if trimmed == settings.keyword {
-        return Some(("", true));
-    }
-    if let Some(rest) = trimmed.strip_prefix(&settings.keyword) {
-        if rest.starts_with(char::is_whitespace) {
-            return Some((rest.trim_start(), true));
-        }
-    }
-    if settings.global_search && trimmed.chars().count() >= 2 && !trimmed.starts_with('>') {
-        Some((trimmed, false))
-    } else {
-        None
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -198,7 +177,7 @@ mod tests {
             vec![entry("old", "old")],
             false,
         ));
-        groups.begin([false, false, true], true, Some(Source::Plugins));
+        groups.begin([false, true], true, Some(Source::Plugins));
         assert!(groups.current_entries(Source::Plugins).is_empty());
         groups.update(update(UpdateKind::State, Vec::new(), true));
         assert_eq!(groups.groups[Source::Plugins as usize][0].title, "old");
@@ -224,7 +203,7 @@ mod tests {
         };
         groups.apply(update(Source::Apps, "old app", false));
         groups.apply(update(Source::Plugins, "old plugin", false));
-        groups.begin([true, false, true], true, None);
+        groups.begin([true, true], true, None);
         let results = groups.apply(update(Source::Apps, "new app", false));
         assert_eq!(
             results.iter().map(|e| e.title.as_str()).collect::<Vec<_>>(),
@@ -238,7 +217,7 @@ mod tests {
             "new plugin"
         );
         assert!(groups.pending[Source::Plugins as usize]);
-        groups.begin([false, false, true], false, Some(Source::Plugins));
+        groups.begin([false, true], false, Some(Source::Plugins));
         assert!(!groups.has_results());
         assert!(groups.current_entries(Source::Plugins).is_empty());
     }
@@ -246,7 +225,7 @@ mod tests {
     #[test]
     fn exclusive_query_does_not_wait_for_unrelated_sources() {
         let mut groups = Groups::default();
-        groups.begin([true, true, true], false, Some(Source::Plugins));
+        groups.begin([true, true], false, Some(Source::Plugins));
         assert!(groups.is_pending());
         groups.apply(Update {
             kind: UpdateKind::Results,
@@ -258,7 +237,7 @@ mod tests {
             status: None,
         });
         assert!(!groups.is_pending());
-        groups.begin([true, false, false], true, None);
+        groups.begin([true, false], true, None);
         assert!(groups.is_pending());
     }
     #[test]
@@ -274,13 +253,13 @@ mod tests {
             status: None,
         };
         groups.apply(update(
-            Source::Files,
-            vec![entry("file", "file"), entry("duplicate", "app")],
+            Source::Plugins,
+            vec![entry("plugin", "plugin"), entry("duplicate", "app")],
         ));
         let result = groups.apply(update(Source::Apps, vec![entry("app", "app")]));
         assert_eq!(
             result.iter().map(|e| e.title.as_str()).collect::<Vec<_>>(),
-            vec!["app", "file"]
+            vec!["app", "plugin"]
         );
         let result = groups.apply(Update {
             kind: crate::providers::UpdateKind::Results,
@@ -297,7 +276,7 @@ mod tests {
     #[test]
     fn global_plugins_merge_without_hiding_apps_or_early_web_fallback() {
         let mut groups = Groups::default();
-        groups.pending = [false, false, true];
+        groups.pending = [false, true];
         let mut results = groups.apply(Update {
             kind: crate::providers::UpdateKind::Results,
             generation: 1,
@@ -345,26 +324,23 @@ mod tests {
     }
     #[test]
     fn configured_source_priorities_rank_before_deduplication() {
-        for (apps, files, expected) in [
-            (0, 0, ["plugin shared", "plugin", "app", "file"]),
-            (2, 0, ["app shared", "app", "plugin", "file"]),
-            (0, 2, ["file shared", "file", "plugin", "app"]),
-            (1, 1, ["app shared", "app", "file", "plugin"]),
-            (-2, -1, ["plugin shared", "plugin", "file", "app"]),
-            (i32::MIN, i32::MAX, ["file shared", "file", "plugin", "app"]),
+        for (apps, expected) in [
+            (0, ["plugin shared", "plugin", "app"]),
+            (2, ["app shared", "app", "plugin"]),
+            (1, ["app shared", "app", "plugin"]),
+            (i32::MIN, ["plugin shared", "plugin", "app"]),
         ] {
             for sources in [
-                [Source::Apps, Source::Files, Source::Plugins],
-                [Source::Plugins, Source::Files, Source::Apps],
+                [Source::Apps, Source::Plugins],
+                [Source::Plugins, Source::Apps],
             ] {
                 let mut groups = Groups::default();
-                groups.begin([true; 3], false, None);
-                groups.set_priorities(apps, files);
+                groups.begin([true; 2], false, None);
+                groups.set_application_priority(apps);
                 let mut results = Vec::new();
                 for source in sources {
                     let name = match source {
                         Source::Apps => "app",
-                        Source::Files => "file",
                         Source::Plugins => "plugin",
                     };
                     let mut entries = vec![
@@ -395,13 +371,5 @@ mod tests {
                 );
             }
         }
-    }
-
-    #[test]
-    fn everything_routes_only_explicit_queries_by_default() {
-        let settings = EverythingSettings::default();
-        assert_eq!(files_query("e ext:rs", &settings), Some(("ext:rs", true)));
-        assert_eq!(files_query("explorer", &settings), None);
-        assert_eq!(files_query("e", &settings), Some(("", true)));
     }
 }

@@ -61,8 +61,6 @@ try {
 theme = "dark"
 backdrop = "mica"
 hotkey = "Ctrl+Alt+F11"
-[everything]
-enabled = false
 [plugins]
 enabled = false
 '@ -replace 'theme = "dark"',('theme = "'+$Theme+'"') | Set-Content -LiteralPath $settings -Encoding utf8

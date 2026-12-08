@@ -7,7 +7,6 @@ const PROGRESS_DELAY: Duration = Duration::from_millis(300);
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum Route {
     Default,
-    Files,
     Web(String),
     Plugins(Vec<String>),
 }
@@ -37,11 +36,6 @@ impl State {
             Route::Default
         } else if let Some((engine, _)) = self.settings.web_search.explicit(&text) {
             Route::Web(engine.id.clone())
-        } else if !has_images
-            && providers::files_query(&text, &self.settings.everything)
-                .is_some_and(|(_, exclusive)| exclusive)
-        {
-            Route::Files
         } else {
             let plugins = self.plugin_routing.exclusive_context(&plugin_text);
             if plugins.is_empty() {
@@ -133,50 +127,17 @@ impl State {
         let web_explicit = web.is_some();
         let web_entry =
             web.and_then(|(engine, query)| (!query.is_empty()).then(|| engine.entry(query)));
-        let file_only = !has_images
-            && (self.scope == scope::Scope::Files
-                || (!web_explicit
-                    && self.scope == scope::Scope::All
-                    && providers::files_query(&text, &self.settings.everything)
-                        .is_some_and(|(_, exclusive)| exclusive)));
         let plugin_only = matches!(self.scope, scope::Scope::Plugin(_));
         let plugin_exclusive =
             plugin_only || matches!(self.query.context.as_ref(), Some((_, Route::Plugins(_), _)));
-        let query_files = !has_images
-            && !web_explicit
-            && !plugin_exclusive
-            && (self.scope == scope::Scope::Files
-                || providers::files_query(&text, &self.settings.everything).is_some());
-        let query_plugins = has_images || (!file_only && !web_explicit);
-        let query_apps =
-            !has_images && !plugin_exclusive && ((!file_only && !direct_display) || web_explicit);
-        let exclusive = if plugin_exclusive {
-            Some(Source::Plugins)
-        } else if file_only {
-            Some(Source::Files)
-        } else {
-            None
-        };
-        self.query.groups.begin(
-            [query_apps, query_files, query_plugins],
-            retain_results,
-            exclusive,
-        );
-        self.query.groups.set_priorities(
-            self.settings.application_priority,
-            self.settings.everything.priority,
-        );
+        let query_plugins = has_images || !web_explicit;
+        let query_apps = !has_images && !plugin_exclusive && (!direct_display || web_explicit);
+        let exclusive = plugin_exclusive.then_some(Source::Plugins);
+        self.query.groups.begin([query_apps, query_plugins], retain_results, exclusive);
+        self.query.groups.set_application_priority(self.settings.application_priority);
         self.query.start_busy(Instant::now(), retain_results);
         self.sync_query_progress();
         self.invalidate();
-        if query_files {
-            self.everything.query(crate::everything::Query {
-                scoped: self.scope == scope::Scope::Files,
-                generation: self.query.generation,
-                text: text.clone(),
-                settings: self.settings.everything.clone(),
-            });
-        }
         if query_plugins {
             self.plugins.send(crate::plugins::Request::Query {
                 allow_empty: self.scope == scope::Scope::All,
@@ -687,7 +648,7 @@ mod tests {
         // Routing changes invalidate navigation even with identical input.
         assert!(!model.begin_query(
             (scope::Scope::All, "https://example.com".into()),
-            (scope::Scope::All, Route::Files, false),
+            (scope::Scope::All, Route::Plugins(vec!["example".into()]), false),
         ));
         assert!(!model.preserve_selection);
     }
@@ -709,27 +670,27 @@ mod tests {
             query_active: true,
             ..Default::default()
         };
-        model.groups.begin([true, false, true], false, None);
+        model.groups.begin([true, true], false, None);
         assert!(!model.empty_message_visible());
         assert!(!model.commit_results(Vec::new()));
-        model.groups.pending = [false; 3];
+        model.groups.pending = [false; 2];
         // The first completed empty response must trigger a paint, even though
         // both the old and new row vectors are empty.
         assert!(model.commit_results(Vec::new()));
         assert!(model.empty_message_visible());
         for _ in 0..3 {
-            model.groups.begin([true, false, true], true, None);
+            model.groups.begin([true, true], true, None);
             assert!(model.empty_message_visible());
             assert!(!model.commit_results(Vec::new()));
             assert!(model.empty_message_visible());
-            model.groups.pending = [false; 3];
+            model.groups.pending = [false; 2];
             assert!(!model.commit_results(Vec::new()));
             assert!(model.empty_message_visible());
         }
         model.clear_results();
-        model.groups.begin([true, false, true], false, None);
+        model.groups.begin([true, true], false, None);
         assert!(!model.empty_message_visible());
-        model.groups.pending = [false; 3];
+        model.groups.pending = [false; 2];
         assert!(model.commit_results(Vec::new()));
         assert!(model.commit_results(vec![result("match", "payload")]));
         assert!(!model.empty_message_visible());
@@ -764,7 +725,7 @@ mod tests {
         assert!(!model.results.is_empty());
         for generation in 1..=3 {
             model.generation = generation;
-            model.groups.begin([true, false, true], true, None);
+            model.groups.begin([true, true], true, None);
             for source in [Source::Apps, Source::Plugins] {
                 let mut results = model.groups.apply(Update {
                     kind: providers::UpdateKind::Results,
@@ -789,7 +750,7 @@ mod tests {
         model.commit_results(vec![result("row", "payload")]);
         model
             .groups
-            .begin([false, false, true], true, Some(Source::Plugins));
+            .begin([false, true], true, Some(Source::Plugins));
         let update = |pending| Update {
             kind: providers::UpdateKind::Results,
             generation: 1,

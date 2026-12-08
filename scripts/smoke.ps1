@@ -133,11 +133,18 @@ if ($Integrations) {
         $pluginDir = Join-Path $testData "MiniLauncher\plugins\$($entry.id)"
         [void][IO.Directory]::CreateDirectory($pluginDir)
         Copy-Item -LiteralPath $pluginBinary -Destination (Join-Path $pluginDir 'echo-plugin.exe') -Force
-        @{id=$entry.id;name=$entry.id;protocol_version=1;executable='echo-plugin.exe';args=$entry.args;keywords=@($entry.keyword);timeout_ms=300;idle_timeout_secs=1} |
+        @{id=$entry.id;name=$entry.id;protocol_version=2;executable='echo-plugin.exe';args=$entry.args;keywords=@($entry.keyword);timeout_ms=300;idle_timeout_secs=1} |
             ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $pluginDir 'plugin.json') -Encoding utf8
     }
     $fileTarget = Join-Path $artifactDir 'minilauncher-everything-smoke.exe'
     Copy-Item -LiteralPath $fixture -Destination $fileTarget -Force
+    $filePlugin = Join-Path $testData 'MiniLauncher\plugins\everything-search'
+    $filePluginSource = Join-Path $PSScriptRoot '..\plugins\everything-search'
+    [void][IO.Directory]::CreateDirectory($filePlugin)
+    foreach ($name in @('plugin.json', 'settings.default.toml')) {
+        Copy-Item -LiteralPath (Join-Path $filePluginSource $name) -Destination $filePlugin -Force
+    }
+    Copy-Item -LiteralPath (Join-Path (Split-Path -Parent $Executable) 'everything-search.exe') -Destination $filePlugin -Force
 }
 & (Join-Path $PSScriptRoot 'stop-launcher.ps1')
 $start = New-Object Diagnostics.ProcessStartInfo

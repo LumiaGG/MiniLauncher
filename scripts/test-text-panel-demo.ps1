@@ -28,8 +28,6 @@ window_width = 856
 max_results = 8
 start_at_login = false
 search_paths = []
-[everything]
-enabled = false
 [web_search]
 enabled = false
 [plugins]

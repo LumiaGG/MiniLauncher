@@ -1,0 +1,10 @@
+{
+  "id": "everything-search",
+  "name": "Everything",
+  "config_defaults": "settings.default.toml",
+  "protocol_version": 2,
+  "executable": "everything-search.exe",
+  "keywords": ["e"],
+  "timeout_ms": 2000,
+  "idle_timeout_secs": 30
+}

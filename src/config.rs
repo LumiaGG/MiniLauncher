@@ -24,33 +24,12 @@ pub struct Settings {
     pub search_paths: Vec<PathBuf>,
     pub application_priority: i32,
     pub aliases: HashMap<String, String>,
-    pub everything: EverythingSettings,
+    // Retired configuration accepted so existing settings files remain readable.
+    #[serde(rename = "everything", skip_serializing)]
+    _retired_search_settings: Option<toml::Value>,
     pub plugins: PluginSettings,
     pub web_search: crate::web_search::WebSearchSettings,
     pub scope_menu: crate::scope_menu::MenuSettings,
-}
-
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
-#[serde(default, deny_unknown_fields)]
-pub struct EverythingSettings {
-    pub enabled: bool,
-    pub priority: i32,
-    pub keyword: String,
-    pub global_search: bool,
-    pub max_results: usize,
-    pub timeout_ms: u64,
-}
-impl Default for EverythingSettings {
-    fn default() -> Self {
-        Self {
-            enabled: true,
-            priority: 0,
-            keyword: "e".into(),
-            global_search: false,
-            max_results: 200,
-            timeout_ms: 1000,
-        }
-    }
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
@@ -86,7 +65,7 @@ impl Default for Settings {
             search_paths: Vec::new(),
             application_priority: 0,
             aliases: HashMap::new(),
-            everything: EverythingSettings::default(),
+            _retired_search_settings: None,
             plugins: PluginSettings::default(),
             web_search: Default::default(),
             scope_menu: Default::default(),
@@ -167,22 +146,10 @@ pub fn parse_and_complete(text: &str) -> Result<(Settings, Option<String>), Stri
     if !matches!(settings.backdrop.as_str(), "none" | "mica" | "acrylic") {
         return Err("backdrop 必须为 none、mica 或 acrylic".into());
     }
-    settings.everything.keyword = settings.everything.keyword.trim().to_ascii_lowercase();
-    if settings.everything.keyword.is_empty()
-        || settings.everything.keyword.chars().any(char::is_whitespace)
-        || settings.everything.keyword.starts_with('>')
-    {
-        return Err("Everything keyword 必须为单个关键词，且不能使用内置命令".into());
-    }
-    if !(1..=1000).contains(&settings.everything.max_results)
-        || !(100..=5000).contains(&settings.everything.timeout_ms)
-    {
-        return Err("everything.max_results 必须为 1–1000，timeout_ms 必须为 100–5000".into());
-    }
     if !(1..=4).contains(&settings.plugins.max_processes) {
         return Err("plugins.max_processes 必须为 1–4".into());
     }
-    settings.web_search.validate(&settings.everything.keyword)?;
+    settings.web_search.validate()?;
     settings.scope_menu.validate()?;
     settings.scope_menu.validate_shortcuts(&settings.web_search.default_engine)?;
     for (name, entry) in &mut settings.plugins.entries {
@@ -248,7 +215,6 @@ pub fn organize_settings(document: &mut toml_edit::DocumentMut) {
     let mut position = 1;
     for section in [
         "aliases",
-        "everything",
         "web_search",
         "plugins",
         "scope_menu",
@@ -315,18 +281,15 @@ mod tests {
     fn search_priorities_complete_defaults_and_validate_integer_bounds() {
         let (settings, completed) = parse_and_complete("").unwrap();
         assert_eq!(settings.application_priority, 0);
-        assert_eq!(settings.everything.priority, 0);
         let completed = completed.unwrap();
         assert!(parse_and_complete(&completed).unwrap().1.is_none());
         for priority in [i32::MIN, -1, 0, 1, i32::MAX] {
-            let text = format!("application_priority = {priority}\n[everything]\npriority = {priority}\n");
+            let text = format!("application_priority = {priority}\n");
             let (settings, _) = parse_and_complete(&text).unwrap();
             assert_eq!(settings.application_priority, priority);
-            assert_eq!(settings.everything.priority, priority);
         }
         for value in ["2147483648", "-2147483649", "1.5", "'1'"] {
             assert!(parse_and_complete(&format!("application_priority = {value}")).is_err());
-            assert!(parse_and_complete(&format!("[everything]\npriority = {value}")).is_err());
         }
     }
 
@@ -346,8 +309,17 @@ mod tests {
         assert!(settings.portable_mode);
         assert_eq!(settings.aliases["editor"], "D:\\Tools\\editor.exe");
         let parsed: toml::Value = toml::from_str(&completed).unwrap();
-        assert_eq!(parsed["everything"]["timeout_ms"].as_integer(), Some(1000));
         assert_eq!(parsed["plugins"]["max_processes"].as_integer(), Some(2));
+    }
+
+    #[test]
+    fn retired_search_preferences_stay_readable_without_registering_a_source() {
+        let text = "[everything]\nkeyword = 'custom'\n[[scope_menu.items]]\nid='files'\nshortcut='Alt+2'\n\
+            [[scope_menu.items]]\nid='plugin:custom'\nshortcut='Alt+2'\n";
+        let (settings, completed) = parse_and_complete(text).unwrap();
+        assert!(completed.unwrap().contains("keyword = 'custom'"));
+        assert!(!crate::scope_menu::catalog(&settings).iter().any(|source| source.id == "files"));
+        assert!(settings.plugins.entries.is_empty());
     }
     #[test]
     fn config_accepts_search_bar_width_limits_and_completes_old_configs() {
@@ -374,7 +346,6 @@ mod tests {
             "[aliases]\nstart_at_login = 'true'",
             "[aliases]\nwindow_width = '800'",
             "[aliases]\nbackdrop = 'acrylic'",
-            "[everything]\nmax_reslts = 2",
         ] {
             assert!(parse_and_complete(invalid).is_err(), "{invalid}");
         }
@@ -409,9 +380,6 @@ name = 'First'
 keywords = ['first']
 url = 'https://example.com/first?q={query}'
 
-[everything]
-enabled = false
-
 [[web_search.engines]]
 id = 'second'
 name = 'Second'
@@ -425,7 +393,6 @@ url = 'https://example.com/second?q={query}'
         assert!(again.is_none(), "organization must be idempotent");
         let sections = [
             "[aliases]",
-            "[everything]",
             "[web_search]",
             "[[web_search.engines]]",
             "[plugins]",

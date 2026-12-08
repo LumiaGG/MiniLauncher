@@ -1,0 +1,10 @@
+{
+  "id": "arke-search",
+  "name": "Arke",
+  "protocol_version": 2,
+  "executable": "arke-search.exe",
+  "keywords": ["arke"],
+  "timeout_ms": 3000,
+  "idle_timeout_secs": 30,
+  "config_defaults": "settings.default.toml"
+}

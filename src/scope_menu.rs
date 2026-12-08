@@ -12,7 +12,7 @@ pub struct MenuSettings {
 impl Default for MenuSettings {
     fn default() -> Self {
         Self {
-            items: vec![Item::new("all", ""), Item::new("files", "")],
+            items: vec![Item::new("all", "")],
         }
     }
 }
@@ -52,7 +52,6 @@ impl MenuSettings {
             .and_then(|item| item.shortcut.clone())
             .unwrap_or_else(|| match id {
                 "all" => "Alt+1".into(),
-                "files" => "Alt+2".into(),
                 _ if id == format!("web:{default_engine}") => "Alt+3".into(),
                 _ => String::new(),
             })
@@ -62,11 +61,11 @@ impl MenuSettings {
         let mut ids = self
             .items
             .iter()
+            .filter(|item| item.id != "files")
             .map(|item| item.id.clone())
             .collect::<HashSet<_>>();
         ids.extend([
             "all".into(),
-            "files".into(),
             format!("web:{default_engine}"),
         ]);
         let mut seen = HashSet::new();
@@ -97,6 +96,7 @@ impl MenuSettings {
                     *shortcut = parsed.label;
                 }
             }
+            // Retired scope preferences are readable but never enter the catalog.
             if !(matches!(item.id.as_str(), "all" | "files")
                 || ["web:", "plugin:"].iter().any(|prefix| {
                     item.id
@@ -146,7 +146,7 @@ impl MenuSettings {
 
 /// Catalog for settings, including disabled providers. Never runs plugin programs.
 pub fn catalog(settings: &Settings) -> Vec<Item> {
-    let mut items = vec![Item::new("all", "综合搜索"), Item::new("files", "文件搜索")];
+    let mut items = vec![Item::new("all", "综合搜索")];
     items.extend(
         settings
             .web_search
@@ -212,7 +212,7 @@ mod tests {
         let (settings, _) = crate::config::parse_and_complete(text).unwrap();
         let menu = &settings.scope_menu;
         assert_eq!(menu.shortcut("all", "bing"), "");
-        assert_eq!(menu.shortcut("files", "bing"), "Alt+2");
+        assert_eq!(menu.shortcut("files", "bing"), "");
         assert_eq!(menu.shortcut("web:bing", "bing"), "Alt+3");
         assert_eq!(menu.shortcut("plugin:example", "bing"), "Alt+1");
         assert_eq!(menu.shortcut("web:other", "bing"), "Alt+0");
@@ -223,7 +223,7 @@ mod tests {
 
     #[test]
     fn scope_shortcuts_reject_duplicates_and_unsupported_keys() {
-        for shortcut in ["Alt+2", "Alt+3", "Ctrl+1", "Alt+A", "Alt+10"] {
+        for shortcut in ["Alt+3", "Ctrl+1", "Alt+A", "Alt+10"] {
             let text =
                 format!("[[scope_menu.items]]\nid='plugin:example'\nshortcut='{shortcut}'\n");
             assert!(
@@ -286,7 +286,7 @@ mod tests {
                     .iter()
                     .filter(|item| item.id == "files")
                     .count(),
-                1
+                usize::from(text.contains("files"))
             );
             if text.contains("我的文件") {
                 assert_eq!(settings.scope_menu.items[0].id, "files");

@@ -45,7 +45,7 @@ impl Default for WebSearchSettings {
 }
 
 impl WebSearchSettings {
-    pub fn validate(&mut self, file_keyword: &str) -> Result<(), String> {
+    pub fn validate(&mut self) -> Result<(), String> {
         if !matches!(self.mode.as_str(), "fallback" | "always" | "keyword_only") {
             return Err("web_search.mode 必须为 fallback、always 或 keyword_only".into());
         }
@@ -74,7 +74,6 @@ impl WebSearchSettings {
                 if keyword.is_empty()
                     || keyword.chars().any(char::is_whitespace)
                     || keyword.starts_with('>')
-                    || keyword == file_keyword
                     || keyword == "设置"
                     || !keywords.insert(keyword.clone())
                 {

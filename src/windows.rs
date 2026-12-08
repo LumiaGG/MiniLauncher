@@ -309,7 +309,6 @@ struct State {
     settings: Settings,
     index: Arc<Vec<Entry>>,
     latest_generation: Arc<AtomicU64>,
-    everything: crate::everything::Client,
     plugins: crate::plugins::Client,
     history: Arc<History>,
     viewport: Viewport,
