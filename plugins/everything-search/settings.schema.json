@@ -1,0 +1,17 @@
+{
+  "fields": {
+    "max_results": {
+      "type": "integer",
+      "title": "结果数量上限",
+      "description": "每次查询最多返回的条目数。路径较长时会受协议消息大小限制。",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "timeout_ms": {
+      "type": "integer",
+      "title": "查询超时（毫秒）",
+      "minimum": 100,
+      "maximum": 5000
+    }
+  }
+}

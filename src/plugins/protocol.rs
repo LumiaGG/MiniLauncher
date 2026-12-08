@@ -101,8 +101,8 @@ pub(super) fn parse_items(value: Value, plugin: &Plugin) -> Result<Vec<Entry>, S
     let array = serde_json::from_value::<QueryResult>(value)
         .map_err(|e| format!("query 结果无效：{e}"))?
         .items;
-    if array.len() > 100 {
-        return Err("插件一次最多返回 100 项".into());
+    if array.len() > plugin.manifest.max_results {
+        return Err(format!("插件一次最多返回 {} 项", plugin.manifest.max_results));
     }
     let mut entries = Vec::with_capacity(array.len());
     let mut ids = std::collections::HashSet::new();

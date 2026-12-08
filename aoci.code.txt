@@ -16,7 +16,7 @@ dev.ps1[XV5T]: F:从项目根调度 Cargo 开发任务，并为宿主运行准�
 
 ===D:/Project/my/MiniLauncher/docs/===
 dependency-licenses.csv[SV3L]: F:记录发行依赖的名称、版本、许可、仓库和来源供许可审计 | R:code:legal/README.md,code:Cargo.lock | A:- | S:-
-plugins.md[SE9M]: F:定义外部插件 v2 的发现、传输、生命周期、查询、UI 与动作契约 | R:code:examples/echo-plugin.rs,code:examples/text-panel-demo.rs,code:src/plugins/protocol.rs,code:src/providers.rs | A:initialize,query,execute,prepare_drag | S:UTF-8 NDJSON 每帧不超过 256 KiB，stdout 专用于协议；绝对路径 open 可复用宿主文件拖拽；同优先级应用先于插件；prepare_drag 为只读
+plugins.md[SE9M]: F:定义外部插件 v2 的发现、传输、生命周期、查询、UI 与动作契约 | R:code:examples/echo-plugin.rs,code:examples/text-panel-demo.rs,code:src/plugins/protocol.rs,code:src/plugin_catalog.rs | A:initialize,query,execute,prepare_drag | S:UTF-8 NDJSON 每帧不超过 256 KiB，stdout 专用于协议；清单上限统一约束查询请求与响应，缺省 100 项；prepare_drag 为只读
 text-panel-demo.md[SE4T]: F:给出文本面板 Demo 安装方式、测试场景和手动验收操作 | R:code:examples/text-panel-demo.rs,code:docs/plugins.md | A:- | S:-
 
 ===D:/Project/my/MiniLauncher/examples/===
@@ -280,8 +280,8 @@ input_attachment.rs[RE5T]: F:把宿主图片输入编码为带共享文件生命
 lib.rs[LG5T]: F:导出宿主、设置和插件共用的配置、搜索、清单及协议模块 | R:code:src/main.rs,code:settings-gui/Cargo.toml | A:- | S:-
 list.rs[KU6M]: F:统一变高结果行的选择、滚动、触点定位与滚动条几何 | R:code:src/windows/rows.rs,code:src/windows/input.rs | A:Viewport,Thumb | S:选中项目需完整可见；小滚轮增量累积且滚轮到端点不环绕
 main.rs[EB7T]: F:提供宿主数据初始化、通用插件登记 CLI 与 Win32 启动入口 | R:code:src/windows.rs,code:src/plugin_config.rs,code:src/config.rs | A:--initialize-data,--register-plugin | S:两个配置子命令只执行相应配置操作并提前返回
-plugin_catalog.rs[IE8L]: F:验证清单并从启用配置建立插件范围、关键词、热键与设置扩展目录 | R:code:src/plugin_config.rs,code:src/plugin_trigger.rs,code:src/plugins/host.rs | A:inspect,search_catalog,plugin_hotkeys,RuntimeCatalog | S:目录读取不启动进程；全局星号可共享，普通触发词按启用插件校验；已移除文件来源的旧单字母触发词可由普通插件注册
-plugin_config.rs[PC7M]: F:登记通用插件配置并补全清单默认项，保留插件私有字段 | R:code:src/config.rs,code:src/plugin_catalog.rs,code:settings-gui/src/model.rs | A:Entry,register,register_in_document,complete | S:清单关键词和用户关键词覆盖采用同一保留词边界；私有字段作为不透明 TOML；已有启用状态不受默认模板影响
+plugin_catalog.rs[IE8L]: F:验证清单并从启用配置建立插件范围、关键词、热键与扩展目录 | R:code:src/plugin_config.rs,code:src/plugin_trigger.rs,code:src/plugins/host.rs | A:inspect,search_catalog,plugin_hotkeys,RuntimeCatalog | S:目录读取不启动进程；全局星号可共享；清单 max_results 默认 100 并限制在 1 至 1000
+plugin_config.rs[PC7M]: F:登记通用插件配置、补齐清单默认项并按初始化参数读取插件自有字段 | R:code:src/config.rs,code:src/plugin_catalog.rs,code:settings-gui/src/model.rs | A:Entry,register,register_in_document,complete,read_options | S:私有字段保留为 TOML；已有启用状态不受默认模板影响；读取入口按宿主提供的配置键反序列化
 plugin_rpc.rs[ME7S]: F:给自带插件提供同步 JSON-RPC 2.0 NDJSON 读取、写入和派发 | R:code:src/plugins/session.rs,code:docs/plugins.md | A:MAX_FRAME,read_frame,write_response,serve | S:限额按 JSON 编码和换行字节判定；过大的结果转成有界错误而非结束服务
 plugin_trigger.rs[DE5S]: F:实现由清单驱动的全局插件前置谓词，包括路径与前缀 | R:code:src/plugin_catalog.rs,code:src/plugins/routing.rs | A:GlobalTrigger | S:触发判断不访问文件系统，只决定是否需要调用插件
 plugins.rs[LE7T]: F:公开宿主插件客户端、消息类型、查询路由和拖动请求 | R:code:src/plugins/host.rs,code:src/plugins/routing.rs,code:src/plugin_catalog.rs | A:Client,Request,QueryRouting | S:拖动获取独立于动作执行；查询附件由请求所有权维持
@@ -305,9 +305,9 @@ gesture.rs[KU5T]: F:识别两次独立的同物理键短按，处理打断及时
 registry.rs[AU6M]: F:根据插件清单变更协调宿主窗口持有的全局热键 | R:code:src/hotkey.rs,code:src/plugin_catalog.rs | A:Registry,Registry::configure | S:注册冲突回滚此次新增项并保留旧绑定；同一热键转交插件可复用注册 ID
 
 ===D:/Project/my/MiniLauncher/src/plugins/===
-host.rs[AE9L]: F:编排常驻和按需会话、查询取消、部分结果、执行回调及拖动解析 | R:code:src/plugins/session.rs,code:src/plugins/routing.rs,code:src/plugins/protocol.rs,code:src/providers.rs | A:Host | S:60 ms 防抖只适用于全局触发；常驻实例免空闲回收且不占按需池，过期 generation 的结果不能提交
-host_tests.rs[TE5L]: F:验证通用插件清单、进程隔离、作用域路由、查询取消、结果合并和动作协议 | R:code:src/plugins/host.rs,code:src/plugins/session.rs,code:src/plugins/protocol.rs,code:src/providers.rs | A:- | S:-
-protocol.rs[ME8M]: F:解析插件结果及动作并转成宿主统一条目，校验标识、预览、上下文操作和面板 | R:code:src/result.rs,code:src/result/text_panel.rs,code:src/drag_data.rs | A:parse_items,PluginAction | S:同一响应中重复结果 ID 无效；回调动作随结果绑定插件归属，预览路径以插件目录作为基准
+host.rs[AE9L]: F:运行插件查询与执行编排，维护会话、并发、结果和配置更新 | R:code:src/plugin_catalog.rs,code:src/plugins/session.rs,code:src/plugins/protocol.rs,code:src/plugins/routing.rs | A:Host,query_plugin | S:根据查询代次取消过期任务；全局查询防抖；清单结果上限传入查询并用于校验回复
+host_tests.rs[TE5L]: F:验证清单、结果条数上限、插件进程隔离、作用域路由、查询取消、合并和动作协议 | R:code:src/plugins/host.rs,code:src/plugins/session.rs,code:src/plugins/protocol.rs,code:src/providers.rs | A:- | S:-
+protocol.rs[ME8M]: F:按清单限额解析插件结果并将动作、标识、预览及面板映射为宿主条目 | R:code:src/plugin_catalog.rs,code:src/result.rs,code:src/result/text_panel.rs,code:src/drag_data.rs | A:parse_items,PluginAction | S:超出清单结果上限的响应整体拒绝；同一响应结果 ID 不得重复；回调动作绑定插件身份，预览路径以插件目录为基准
 routing.rs[DE6T]: F:从输入选择空输入直显、显式关键词或通配插件路由 | R:code:src/plugin_trigger.rs,code:src/plugins/host.rs | A:route_plugins | S:显式命中移除关键词并独占路由；全局匹配用原始输入，同优先级保留发现顺序
 session.rs[ME9M]: F:创建并隔离插件进程，执行有边界的 NDJSON RPC、响应匹配与会话回收 | R:code:src/plugins/host.rs,code:src/plugin_rpc.rs,code:src/plugin_catalog.rs | A:Session,RpcError | S:Job 负责结束进程树；已发送请求取消时记住弃置截止时间，避免迟到响应污染后续调用
 
@@ -386,15 +386,16 @@ settings.default.toml[FE4T]: F:默认启用链接插件，登记 link 和全局�
 settings.schema.json[FE4T]: F:为通用设置界面声明允许的应用链接协议数组及填写说明 | R:code:plugins/link-opener/settings.default.toml,code:plugins/link-opener/main.rs | A:- | S:-
 
 ===D:/Project/my/MiniLauncher/plugins/arke-search/===
-README.md[SE4T]: F:说明 Arke 插件的预装与启用、索引前提、可执行文件路径及搜索入口 | R:code:plugins/arke-search/plugin.json,code:plugins/arke-search/settings.schema.json | A:arke | S:最低支持 Arke 0.12.0
-main.rs[IE7S]: F:通过 Arke CLI 执行插件查询并把绝对路径命中转为通用 open 条目 | R:code:plugins/arke-search/plugin.json,code:src/plugin_rpc.rs,code:src/plugins/protocol.rs | A:initialize,query | S:无窗口子进程从 stdin 收取 API v1 JSON；超时收回进程；综合查询中引擎错误降为空结果；缺省从 PATH 解析 arke.exe
-plugin.json[FE4T]: F:声明 Arke 插件的协议版本、关键词、设置模板和进程时限 | R:code:plugins/arke-search/main.rs,code:plugins/arke-search/settings.default.toml | A:arke | S:-
-settings.default.toml[FE3T]: F:声明 Arke 插件默认停用及空的可执行文件路径 | R:code:plugins/arke-search/main.rs,code:plugins/arke-search/settings.schema.json | A:enabled,executable_path | S:空路径使用 PATH
-settings.schema.json[FE3T]: F:向通用设置页公开 Arke 可执行文件路径 | R:code:plugins/arke-search/main.rs,code:plugins/arke-search/settings.default.toml | A:executable_path | S:-
+README.md[SE4T]: F:说明 Arke 插件的启用、索引前提、路径、查询入口与数量及超时设置 | R:code:plugins/arke-search/plugin.json,code:plugins/arke-search/settings.schema.json | A:arke | S:最低支持 Arke 0.12.0，协议帧长度可能先于条数达到上限
+main.rs[IE7S]: F:通过 Arke CLI 执行插件查询并把绝对路径命中转为通用 open 条目 | R:code:plugins/arke-search/plugin.json,code:src/plugin_rpc.rs,code:src/plugin_config.rs | A:initialize,query | S:从私有设置读取限额和超时；查询采用设定与宿主上限的较小值；进程超时退出，综合查询中引擎错误降为空结果
+plugin.json[FE4T]: F:声明 Arke 插件的协议、关键词、设置模板及查询资源上限 | R:code:plugins/arke-search/main.rs,code:plugins/arke-search/settings.default.toml | A:arke | S:宿主时限给插件自己的查询超时留余量
+settings.default.toml[FE3T]: F:声明 Arke 默认停用、空程序路径、结果数量及查询超时 | R:code:plugins/arke-search/main.rs,code:plugins/arke-search/settings.schema.json | A:enabled,executable_path,max_results,timeout_ms | S:空路径使用 PATH
+settings.schema.json[FE3T]: F:向通用设置页公开 Arke 程序路径与查询限额 | R:code:plugins/arke-search/main.rs,code:plugins/arke-search/settings.default.toml | A:executable_path,max_results,timeout_ms | S:-
 
 ===D:/Project/my/MiniLauncher/plugins/everything-search/===
-README.md[SE4T]: F:说明 Everything 插件的预装、启用、客户端依赖及旧配置处理 | R:code:plugins/everything-search/plugin.json,code:plugins/everything-search/main.rs | A:e | S:旧宿主设置只保留查阅，插件设置需单独配置
-ipc.rs[IB7M]: F:维护 Everything Unicode IPC 消息窗口并返回命中的名称和路径 | R:code:plugins/everything-search/main.rs | A:Client,Hit | S:窗口和定时器由专用线程持有；应答标识须匹配当前请求；解码拒绝越界偏移和超过查询限制的结果
-main.rs[EE6T]: F:将通用插件查询转为 Everything IPC 调用并输出 open 动作 | R:code:plugins/everything-search/ipc.rs,code:src/plugin_rpc.rs,code:src/plugins/protocol.rs | A:initialize,query | S:首次非空查询才创建 IPC 客户端，综合查询中引擎错误降为空结果
-plugin.json[FE4T]: F:声明 Everything 搜索插件的关键词、执行入口和进程时限 | R:code:plugins/everything-search/main.rs,code:plugins/everything-search/settings.default.toml | A:e | S:-
-settings.default.toml[FE3T]: F:声明 Everything 插件默认停用及显式搜索关键词 | R:code:plugins/everything-search/plugin.json | A:enabled,keywords | S:-
+README.md[SE4T]: F:说明 Everything 插件的启用、客户端前提和结果数量及超时设置 | R:code:plugins/everything-search/plugin.json,code:plugins/everything-search/settings.schema.json | A:e | S:旧宿主设置只保留查阅，插件设置需单独配置
+ipc.rs[IB7M]: F:维护 Everything Unicode IPC 消息窗口并返回命中的名称和路径 | R:code:plugins/everything-search/main.rs | A:Client,Hit | S:窗口和定时器由专用线程持有；应答标识须匹配当前请求；解码拒绝越界偏移和超过查询限制的结果；调用方等待覆盖发送和响应超时
+main.rs[EE6T]: F:将通用插件查询转为 Everything IPC 查询和 open 动作 | R:code:plugins/everything-search/ipc.rs,code:src/plugin_rpc.rs,code:src/plugin_config.rs | A:initialize,query | S:首次非空查询才创建 IPC；结果数量取私有设置与宿主上限的较小值；综合查询中引擎错误降为空结果
+plugin.json[FE4T]: F:声明 Everything 插件的入口、关键词、设置模板、超时及结果数量协商上限 | R:code:plugins/everything-search/main.rs,code:plugins/everything-search/settings.default.toml | A:e | S:宿主时限给插件自身查询超时留有余量
+settings.default.toml[FE3T]: F:声明 Everything 默认停用、显式关键词、结果数量和超时 | R:code:plugins/everything-search/plugin.json,code:plugins/everything-search/settings.schema.json | A:enabled,keywords,max_results,timeout_ms | S:-
+settings.schema.json[FE3T]: F:向通用设置页公开 Everything 的结果数量与查询超时输入 | R:code:plugins/everything-search/settings.default.toml,code:plugins/everything-search/main.rs | A:max_results,timeout_ms | S:-

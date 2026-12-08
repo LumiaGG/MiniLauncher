@@ -5,6 +5,7 @@
   "protocol_version": 2,
   "executable": "everything-search.exe",
   "keywords": ["e"],
-  "timeout_ms": 2000,
+  "timeout_ms": 6500,
+  "max_results": 1000,
   "idle_timeout_secs": 30
 }

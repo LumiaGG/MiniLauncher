@@ -77,7 +77,12 @@ impl Client {
             window: window.recv().unwrap_or(0),
         }
     }
-    pub fn query(&self, text: &str, max_results: usize) -> Result<Vec<Hit>, String> {
+    pub fn query(
+        &self,
+        text: &str,
+        max_results: usize,
+        timeout_ms: u32,
+    ) -> Result<Vec<Hit>, String> {
         let (reply, result) = mpsc::channel();
         if self.window == 0
             || self
@@ -85,7 +90,7 @@ impl Client {
                 .send(Query {
                     text: text.into(),
                     max_results,
-                    timeout_ms: 1000,
+                    timeout_ms,
                     reply,
                 })
                 .is_err()
@@ -94,7 +99,9 @@ impl Client {
             return Err("无法初始化 Everything IPC".into());
         }
         result
-            .recv_timeout(std::time::Duration::from_millis(1400))
+            .recv_timeout(std::time::Duration::from_millis(
+                u64::from(timeout_ms) + 400,
+            ))
             .map_err(|_| "Everything 查询超时")?
     }
 }

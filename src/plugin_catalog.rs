@@ -27,6 +27,8 @@ pub(crate) struct Manifest {
     pub(crate) global_trigger: GlobalTrigger,
     #[serde(default = "default_timeout")]
     pub(crate) timeout_ms: u64,
+    #[serde(default = "default_result_limit")]
+    pub(crate) max_results: usize,
     #[serde(default = "default_idle")]
     pub(crate) idle_timeout_secs: u64,
     #[serde(default)]
@@ -122,6 +124,9 @@ fn validate_hotkeys(specs: &[HotkeySpec]) -> Result<(), String> {
 fn default_timeout() -> u64 {
     800
 }
+fn default_result_limit() -> usize {
+    100
+}
 fn default_idle() -> u64 {
     30
 }
@@ -165,6 +170,9 @@ pub(crate) fn parse_manifest(text: &str, path: &Path) -> Result<Plugin, String> 
         }
     }
     manifest.timeout_ms = manifest.timeout_ms.clamp(50, 60000);
+    if !(1..=1000).contains(&manifest.max_results) {
+        return Err("插件 max_results 必须为 1–1000".into());
+    }
     manifest.global_trigger.validate()?;
     manifest.idle_timeout_secs = manifest.idle_timeout_secs.clamp(1, 300);
     validate_hotkeys(&manifest.hotkeys)?;

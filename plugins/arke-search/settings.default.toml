@@ -1,2 +1,4 @@
 enabled = false
 executable_path = ""
+max_results = 200
+timeout_ms = 2000

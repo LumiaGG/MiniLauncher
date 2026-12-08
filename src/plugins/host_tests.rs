@@ -853,6 +853,20 @@ fn manifests_reject_incompatible_protocol_and_reserved_keywords() {
     assert!(parse_manifest(&bad.to_string(), Path::new("plugin.json")).is_err());
 }
 #[test]
+fn result_limit_is_enforced_per_manifest() {
+    let manifest = json!({"id":"echo","name":"Echo","protocol_version":2,"executable":"echo.exe","keywords":["echo"]});
+    let path = Path::new("plugin.json");
+    let default = parse_manifest(&manifest.to_string(), path).unwrap();
+    let reply = json!({"items": vec![json!({"title":"item","action":{"type":"copy","text":"value"}}); 150]});
+    assert!(parse_items(reply.clone(), &default).is_err());
+    let mut configurable = manifest;
+    configurable["max_results"] = json!(200);
+    let plugin = parse_manifest(&configurable.to_string(), path).unwrap();
+    assert_eq!(parse_items(reply, &plugin).unwrap().len(), 150);
+    configurable["max_results"] = json!(1001);
+    assert!(parse_manifest(&configurable.to_string(), path).is_err());
+}
+#[test]
 fn manifests_accept_plugin_global_shortcut_declarations() {
     let manifest = json!({"id":"translation","name":"Translation","protocol_version":2,"executable":"translation.exe","keywords":["tr"],"hotkeys":[{"id":"selection","default":"Ctrl+T","prefill":"selection"}]});
     let plugin = parse_manifest(&manifest.to_string(), Path::new("plugin.json")).unwrap();

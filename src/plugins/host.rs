@@ -67,7 +67,7 @@ fn query_plugin(
     let result = session
         .rpc(
             "query",
-            json!({"query":query,"max_results":100,"generation":generation,"is_global":global,"attachments":attachments}),
+            json!({"query":query,"max_results":plugin.manifest.max_results,"generation":generation,"is_global":global,"attachments":attachments}),
             Some((latest, generation)),
             Duration::from_millis(plugin.manifest.timeout_ms),
         )

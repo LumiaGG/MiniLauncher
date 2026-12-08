@@ -51,6 +51,25 @@ impl Entry {
 pub fn key(id: &str) -> String {
     id.replace('-', "_")
 }
+
+/// Read an installed plugin's own settings using the initialize request.
+pub fn read_options<T>(params: &serde_json::Value) -> Result<T, String>
+where
+    T: serde::de::DeserializeOwned + Default,
+{
+    let Some((path, key)) = params["settings_path"].as_str().zip(params["config_key"].as_str()) else {
+        return Ok(T::default());
+    };
+    let text = fs::read_to_string(path).map_err(|error| error.to_string())?;
+    let mut document: toml::Table =
+        toml::from_str(text.trim_start_matches('\u{feff}')).map_err(|error| error.to_string())?;
+    let Some(toml::Value::Table(mut plugins)) = document.remove("plugins") else {
+        return Ok(T::default());
+    };
+    plugins
+        .remove(key)
+        .map_or_else(|| Ok(T::default()), |settings| settings.try_into().map_err(|error: toml::de::Error| error.to_string()))
+}
 fn json(path: &Path) -> Result<serde_json::Value, String> {
     let text = fs::read_to_string(path).map_err(|e| format!("{}：{e}", path.display()))?;
     serde_json::from_str(text.trim_start_matches('\u{feff}'))

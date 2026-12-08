@@ -3,7 +3,7 @@ use serde_json::{json, Value};
 use std::{
     io::{self, Read, Write},
     os::windows::process::CommandExt,
-    path::{Path, PathBuf},
+    path::Path,
     process::{Command, Stdio},
     thread,
     time::{Duration, Instant},
@@ -27,32 +27,34 @@ struct Hit {
     path: String,
 }
 
-fn executable(params: &Value) -> Result<PathBuf, String> {
-    let path = params["settings_path"]
-        .as_str()
-        .zip(params["config_key"].as_str())
-        .and_then(|(file, key)| {
-            let settings: toml::Value =
-                toml::from_str(&std::fs::read_to_string(file).ok()?).ok()?;
-            Some(
-                settings
-                    .get("plugins")?
-                    .get(key)?
-                    .get("executable_path")?
-                    .as_str()?
-                    .trim()
-                    .to_owned(),
-            )
-        })
-        .filter(|value| !value.is_empty())
-        .map_or_else(|| PathBuf::from("arke.exe"), PathBuf::from);
-    if path != Path::new("arke.exe") && !path.is_absolute() {
-        return Err("请选择 Arke 可执行文件的绝对路径".into());
-    }
-    Ok(path)
+#[derive(Deserialize)]
+#[serde(default)]
+struct Settings {
+    executable_path: String,
+    max_results: u64,
+    timeout_ms: u64,
 }
 
-fn search(executable: &Path, text: &str, limit: u64) -> Result<Value, String> {
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            executable_path: String::new(),
+            max_results: 200,
+            timeout_ms: 2000,
+        }
+    }
+}
+
+fn search(settings: &Settings, text: &str, limit: u64) -> Result<Value, String> {
+    let path = settings.executable_path.trim();
+    let executable = if path.is_empty() {
+        Path::new("arke.exe")
+    } else {
+        Path::new(path)
+    };
+    if !path.is_empty() && !executable.is_absolute() {
+        return Err("请选择 Arke 可执行文件的绝对路径".into());
+    }
     let query =
         json!({"v": 1, "cmd": "search", "query": text, "limit": limit, "scope": "computer"});
     let mut child = Command::new(executable)
@@ -72,7 +74,7 @@ fn search(executable: &Path, text: &str, limit: u64) -> Result<Value, String> {
         stdout.take(2 * 1024 * 1024 + 1).read_to_end(&mut bytes)?;
         Ok::<_, io::Error>(bytes)
     });
-    let deadline = Instant::now() + Duration::from_secs(2);
+    let deadline = Instant::now() + Duration::from_millis(settings.timeout_ms.clamp(100, 5000));
     let wait = loop {
         match child.try_wait() {
             Ok(Some(_)) if input.is_finished() && output.is_finished() => break Ok(()),
@@ -144,13 +146,13 @@ fn parse_reply(bytes: &[u8], limit: u64) -> Result<Value, String> {
 }
 
 fn main() {
-    let mut path = PathBuf::from("arke.exe");
+    let mut settings = Settings::default();
     let _ = mini_launcher::plugin_rpc::serve(
         &mut io::stdin().lock(),
         &mut io::stdout().lock(),
         |request| match request["method"].as_str() {
             Some("initialize") => {
-                path = executable(&request["params"])?;
+                settings = mini_launcher::plugin_config::read_options(&request["params"])?;
                 Ok(json!({"protocol_version": 2}))
             }
             Some("query") => {
@@ -159,8 +161,12 @@ fn main() {
                 if text.is_empty() || text.contains('\0') {
                     return Ok(json!({"items": []}));
                 }
-                let limit = params["max_results"].as_u64().unwrap_or(100).clamp(1, 100);
-                match search(&path, text, limit) {
+                let limit = params["max_results"].as_u64().unwrap_or(100).clamp(1, 1000);
+                match search(
+                    &settings,
+                    text,
+                    settings.max_results.clamp(1, 1000).min(limit),
+                ) {
                     Err(_) if params["is_global"].as_bool() == Some(true) => {
                         Ok(json!({"items": []}))
                     }
