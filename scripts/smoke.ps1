@@ -145,6 +145,7 @@ if ($Integrations) {
         Copy-Item -LiteralPath (Join-Path $filePluginSource $name) -Destination $filePlugin -Force
     }
     Copy-Item -LiteralPath (Join-Path (Split-Path -Parent $Executable) 'everything-search.exe') -Destination $filePlugin -Force
+    "`n[plugins.everything_search]`nenabled = true" | Add-Content -LiteralPath (Join-Path $testData 'MiniLauncher\settings.toml') -Encoding utf8
 }
 & (Join-Path $PSScriptRoot 'stop-launcher.ps1')
 $start = New-Object Diagnostics.ProcessStartInfo

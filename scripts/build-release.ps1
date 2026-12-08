@@ -17,9 +17,8 @@ $cargoManifest = Get-Content -LiteralPath (Join-Path $projectRoot 'Cargo.toml') 
 $versionMatch = [regex]::Match($cargoManifest, '(?m)^version\s*=\s*"([^"]+)"')
 if (-not $versionMatch.Success) { throw '无法读取 Cargo.toml 版本号' }
 $version = $versionMatch.Groups[1].Value
-$pluginIds = @('path-opener', 'link-opener', 'two-factor', 'clipboard-history', 'caffeine', 'process-killer', 'piin')
-$optionalPluginIds = @('everything-search', 'arke-search')
-$archivePluginIds = $pluginIds + $optionalPluginIds
+$pluginIds = @('path-opener', 'link-opener', 'two-factor', 'clipboard-history', 'caffeine', 'process-killer', 'piin',
+    'everything-search', 'arke-search')
 
 function Copy-PackageFile([string]$Source, [string]$Destination) {
     if (-not (Test-Path -LiteralPath $Source -PathType Leaf)) {
@@ -130,7 +129,7 @@ try {
         Set-Content -LiteralPath $settingsStamp -Value $settingsFingerprint -Encoding utf8
     }
     $releaseBinaries = @($settingsExecutable, (Join-Path $binaryPath 'mini-launcher.exe'))
-    $releaseBinaries += $archivePluginIds | ForEach-Object { Join-Path $binaryPath "$_.exe" }
+    $releaseBinaries += $pluginIds | ForEach-Object { Join-Path $binaryPath "$_.exe" }
     & python -B "$PSScriptRoot\check-binary-paths.py" @pathCheckArguments --files @releaseBinaries
     if ($LASTEXITCODE -ne 0) { throw '发行程序包含本机构建路径，停止打包。' }
     $revision = & git rev-parse --short HEAD
@@ -187,7 +186,7 @@ GPL-3.0-or-later；许可正文见 LICENSE，第三方声明见 THIRD_PARTY_NOTI
     Set-Content -LiteralPath (Join-Path $hostPath 'README.md') -Value $hostReadme -Encoding utf8
     Compress-Archive -LiteralPath $hostPath -DestinationPath (Join-Path $archivesPath 'MiniLauncher-Portable-windows-x64.zip') -CompressionLevel Optimal
 
-    foreach ($id in $archivePluginIds) {
+    foreach ($id in $pluginIds) {
         $pluginSource = Join-Path $projectRoot "plugins\$id"
         $manifestPath = Join-Path $pluginSource 'plugin.json'
         $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
@@ -270,6 +269,7 @@ GPL-3.0-or-later；许可正文见 LICENSE，第三方声明见 THIRD_PARTY_NOTI
 更新时保留 data 和 portable.toml；原数据与冲突文件备份会保留。
 
 宿主为 Windows 10/11 x64 原生程序。插件独立运行，剪贴板历史随宿主常驻，其余按需启动，无需 .NET 运行时。
+安装器预装 Everything 和 Arke 搜索插件，新配置默认停用。可在插件页分别启用。
 开发示例 echo-plugin 不属于自带插件，本批不打包。各插件详细说明在各自 ZIP 的 README.md。
 对应版本源码：$SourceRepository/tree/$fullRevision，详见 SOURCE.md。
 "@
@@ -286,7 +286,7 @@ GPL-3.0-or-later；许可正文见 LICENSE，第三方声明见 THIRD_PARTY_NOTI
         Copy-PackageFile $file.FullName (Join-Path $outputPath $file.Name)
     }
     $unpackedPath = Join-Path $outputPath 'unpacked'
-    foreach ($name in @('MiniLauncher') + $archivePluginIds) {
+    foreach ($name in @('MiniLauncher') + $pluginIds) {
         Copy-PackageDirectory (Join-Path $stagingPath $name) (Join-Path $unpackedPath $name)
     }
     Write-Output "发行文件已生成：$outputPath"

@@ -844,8 +844,10 @@ fn manifests_reject_incompatible_protocol_and_reserved_keywords() {
     let manifest = json!({"id":"echo","name":"Echo","protocol_version":2,"executable":"echo.exe","keywords":["echo"]});
     assert!(parse_manifest(&manifest.to_string(), Path::new("plugin.json")).is_ok());
     let mut bad = manifest.clone();
-    bad["keywords"] = json!(["e"]);
+    bad["keywords"] = json!(["bing"]);
     assert!(parse_manifest(&bad.to_string(), Path::new("plugin.json")).is_err());
+    bad["keywords"] = json!(["e"]);
+    assert!(parse_manifest(&bad.to_string(), Path::new("plugin.json")).is_ok());
     bad = manifest;
     bad["protocol_version"] = json!(1);
     assert!(parse_manifest(&bad.to_string(), Path::new("plugin.json")).is_err());

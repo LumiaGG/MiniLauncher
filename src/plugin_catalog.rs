@@ -158,7 +158,7 @@ pub(crate) fn parse_manifest(text: &str, path: &Path) -> Result<Plugin, String> 
         if keyword.is_empty()
             || keyword.len() > 32
             || keyword.chars().any(char::is_whitespace)
-            || matches!(keyword.as_str(), "g" | "bing" | "e")
+            || matches!(keyword.as_str(), "g" | "bing")
             || keyword.starts_with('>')
         {
             return Err("插件关键词无效或与内置命令冲突".into());

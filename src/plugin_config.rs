@@ -35,7 +35,7 @@ impl Entry {
                 if keyword.is_empty()
                     || keyword.len() > 32
                     || keyword.chars().any(|c| c.is_whitespace() || c.is_control())
-                    || matches!(keyword.as_str(), "g" | "bing" | "e")
+                    || matches!(keyword.as_str(), "g" | "bing")
                     || keyword.starts_with('>')
                 {
                     return Err("插件 keywords 无效或与内置命令冲突".into());

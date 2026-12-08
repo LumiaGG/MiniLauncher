@@ -8,7 +8,7 @@ COPYRIGHT[SV5T]: F:声明原创软件覆盖范围、版权与 GPL-3.0-or-later �
 Cargo.lock[FV5L]: F:锁定宿主、设置、安装器与第三方依赖解析、来源与校验值，含链接插件使用的 URL 解析依赖 | R:code:Cargo.toml,code:settings-gui/Cargo.toml,code:installer/Cargo.toml | A:- | S:-
 Cargo.toml[FV8T]: F:声明 Rust workspace、宿主、独立插件二进制和 Windows 构建依赖 | R:code:Cargo.lock,code:settings-gui/Cargo.toml,code:installer/Cargo.toml,code:scripts/build-release.ps1 | A:mini-launcher,everything-search,arke-search | S:两个搜索插件是独立 bin，脚本只生成可选 ZIP；release 使用尺寸优化、LTO 和 panic abort；Shell PIDL 依赖 Win32_UI_Shell_Common
 LICENSE[SV5L]: F:收录 GNU GPL 第三版完整许可正文 | R:code:COPYRIGHT,code:SOURCE.md | A:- | S:-
-README.md[SG6S]: F:说明 Win32 启动器的搜索、插件、独立设置、快捷键及分发方式 | R:code:docs/plugins.md,code:SOURCE_BUILD.md,code:plugins/everything-search/README.md,code:plugins/arke-search/README.md | A:- | S:便携安装默认以本地数据目录启动；主动切换模式才迁移；两种全盘搜索引擎由可独立安装的插件提供
+README.md[SG6S]: F:说明启动器的搜索、插件、独立设置、快捷键及分发方式 | R:code:docs/plugins.md,code:SOURCE_BUILD.md,code:plugins/everything-search/README.md,code:plugins/arke-search/README.md | A:- | S:安装器预装两种搜索插件，新配置默认停用；便携版通过独立插件包安装
 SOURCE.md[SV5T]: F:指向发行提交对应的源码、构建文档和许可材料 | R:code:SOURCE_BUILD.md,code:LICENSE | A:- | S:-
 SOURCE_BUILD.md[SV6T]: F:给出 MSVC 下锁定构建和可追溯 GitHub 打包发布步骤 | R:code:scripts/build-release.ps1,code:scripts/publish-release.ps1,code:legal/README.md | A:- | S:普通安装器构建只有占位载荷；发布构建还执行路径映射、二进制扫描和许可汇编
 build.rs[OV5T]: F:在 Windows 构建时生成 ICO 和资源脚本并嵌入应用清单 | R:code:resources/app.manifest,code:Cargo.toml | A:main | S:-
@@ -209,7 +209,7 @@ app.manifest[FU5T]: F:声明主程序使用 Common Controls v6、PerMonitorV2、
 settings.default.toml[FC7T]: F:提供宿主快捷键、外观、数据位置、网页搜索、插件和范围菜单的模板 | R:code:src/config.rs,code:src/scope_menu.rs | A:- | S:TOML 根键须置于各表之前；插件默认项由通用清单补充，菜单 visible 只控制显示
 
 ===D:/Project/my/MiniLauncher/scripts/===
-build-release.ps1[OV8M]: F:构建宿主、设置、插件和安装器，生成可追溯发行文件及清单 | R:code:scripts/settings-build-fingerprint.ps1,code:scripts/check-binary-paths.py,code:scripts/collect-third-party-licenses.py,code:installer/build.rs,code:plugins/everything-search/plugin.json,code:plugins/arke-search/plugin.json | A:OutputDirectory,SourceRepository,ReuseSettings | S:设置复用受构建指纹约束；发布 EXE 检查本机路径；Everything 与 Arke 仅生成独立插件包，不嵌入安装器载荷
+build-release.ps1[OV8M]: F:构建宿主、设置、插件和安装器，生成可追溯发行文件及清单 | R:code:scripts/settings-build-fingerprint.ps1,code:scripts/check-binary-paths.py,code:scripts/collect-third-party-licenses.py,code:installer/build.rs,code:plugins/everything-search/plugin.json,code:plugins/arke-search/plugin.json | A:OutputDirectory,SourceRepository,ReuseSettings | S:同一插件列表控制二进制路径扫描、独立 ZIP 和安装器载荷；启用默认值来自插件模板；设置复用受构建指纹约束
 check-binary-paths.py[TV5T]: F:扫描发行二进制是否嵌入指定构建机目录 | R:code:scripts/build-release.ps1 | A:--private-root,--files | S:按 Win32 路径大小写、两种分隔符与 UTF-8/UTF-16LE 扫描，输出仅标识文件
 check-settings-isolation.ps1[TV5T]: F:检查 Cargo 正常依赖树，确认 GUI 依赖仅在独立设置程序 | R:code:Cargo.toml,code:settings-gui/Cargo.toml | A:- | S:依赖树检查离线且锁定
 collect-third-party-licenses.py[OV7M]: F:用锁定 Cargo 源和补充来源拼装 HTML 第三方许可声明 | R:code:legal/README.md,code:scripts/build-release.ps1 | A:--output,--fetch-missing | S:普通打包离线验证补件来源与 SHA256；抓取缺件需显式选择
@@ -232,7 +232,7 @@ publish-release.py[OV8S]: F:校验提交与构建清单，用 GitHub 草稿发�
 reinstall-plugins.ps1[OE5S]: F:为指定安装目录构建、复制和登记选定的自带插件 | R:code:scripts/data-directory.ps1,code:dev.ps1,code:plugins/link-opener/plugin.json | A:InstallDirectory,Plugins,IncludeExample,SkipBuild | S:打包产物与安装宿主或设置不一致时检测哈希，防止以旧协议登记
 restart-test-build.ps1[TV5T]: F:构建并刷新测试发行目录和已安装插件，按选项启动宿主 | R:code:scripts/build-release.ps1,code:scripts/data-directory.ps1,code:plugins/link-opener/plugin.json | A:InstallDirectory,SkipStart,RebuildSettings | S:-
 settings-build-fingerprint.ps1[XV5T]: F:为复用设置程序构建产生稳定的路径与内容指纹 | R:code:scripts/build-release.ps1 | A:- | S:共享 src 变化有意不纳入测试重启的该指纹，涉及设置消费的共享库时需要完整构建
-smoke.ps1[TB5M]: F:以隔离数据目录启动宿主并烟测搜索、插件、执行和窗口外观 | R:code:scripts/host-input.ps1,code:scripts/launch-fixture.rs,code:plugins/everything-search/plugin.json | A:Executable,InitialTheme,Integrations | S:集成模式先在隔离目录部署示例插件和 Everything 插件，再从显式关键词验证打开命中
+smoke.ps1[TB5M]: F:以隔离数据目录启动宿主并烟测搜索、插件、执行和窗口外观 | R:code:scripts/host-input.ps1,code:scripts/launch-fixture.rs,code:plugins/everything-search/plugin.json | A:Executable,InitialTheme,Integrations | S:集成模式在隔离配置中显式启用 Everything 后验证关键词命中
 stop-launcher.ps1[XU4T]: F:尝试用宿主退出消息关闭项目内实例并限制等待时间 | R:code:dev.ps1 | A:- | S:-
 test-application-management.ps1[TB4T]: F:在隔离数据目录运行宿主并验证应用管理 IPC 更新 | R:code:src/history/control.rs,code:scripts/stop-launcher.ps1 | A:Executable | S:-
 test-backdrop.ps1[TU4S]: F:用隔离实例检查窗口材质、主题和颜色并抓屏 | R:code:src/windows/backdrop.rs,code:scripts/host-input.ps1 | A:Theme,Modes,ExpectedAccent | S:-
@@ -280,8 +280,8 @@ input_attachment.rs[RE5T]: F:把宿主图片输入编码为带共享文件生命
 lib.rs[LG5T]: F:导出宿主、设置和插件共用的配置、搜索、清单及协议模块 | R:code:src/main.rs,code:settings-gui/Cargo.toml | A:- | S:-
 list.rs[KU6M]: F:统一变高结果行的选择、滚动、触点定位与滚动条几何 | R:code:src/windows/rows.rs,code:src/windows/input.rs | A:Viewport,Thumb | S:选中项目需完整可见；小滚轮增量累积且滚轮到端点不环绕
 main.rs[EB7T]: F:提供宿主数据初始化、通用插件登记 CLI 与 Win32 启动入口 | R:code:src/windows.rs,code:src/plugin_config.rs,code:src/config.rs | A:--initialize-data,--register-plugin | S:两个配置子命令只执行相应配置操作并提前返回
-plugin_catalog.rs[IE8L]: F:验证插件清单并从启用配置建立搜索范围、关键词、热键与设置扩展目录 | R:code:src/plugin_config.rs,code:src/plugin_trigger.rs,code:src/plugins/host.rs | A:inspect,search_catalog,plugin_hotkeys,RuntimeCatalog | S:目录读取不启动进程；全局星号可共享，普通触发词、ID 和配置键冲突由发现层处理
-plugin_config.rs[PC7M]: F:登记通用插件配置并按清单补全默认项，保留插件私有字段 | R:code:src/config.rs,code:src/plugin_catalog.rs,code:settings-gui/src/model.rs | A:Entry,register,register_in_document,complete | S:私有字段作为不透明 TOML 保留，已存在的用户设置不会被插件默认项覆盖
+plugin_catalog.rs[IE8L]: F:验证清单并从启用配置建立插件范围、关键词、热键与设置扩展目录 | R:code:src/plugin_config.rs,code:src/plugin_trigger.rs,code:src/plugins/host.rs | A:inspect,search_catalog,plugin_hotkeys,RuntimeCatalog | S:目录读取不启动进程；全局星号可共享，普通触发词按启用插件校验；已移除文件来源的旧单字母触发词可由普通插件注册
+plugin_config.rs[PC7M]: F:登记通用插件配置并补全清单默认项，保留插件私有字段 | R:code:src/config.rs,code:src/plugin_catalog.rs,code:settings-gui/src/model.rs | A:Entry,register,register_in_document,complete | S:清单关键词和用户关键词覆盖采用同一保留词边界；私有字段作为不透明 TOML；已有启用状态不受默认模板影响
 plugin_rpc.rs[ME7S]: F:给自带插件提供同步 JSON-RPC 2.0 NDJSON 读取、写入和派发 | R:code:src/plugins/session.rs,code:docs/plugins.md | A:MAX_FRAME,read_frame,write_response,serve | S:限额按 JSON 编码和换行字节判定；过大的结果转成有界错误而非结束服务
 plugin_trigger.rs[DE5S]: F:实现由清单驱动的全局插件前置谓词，包括路径与前缀 | R:code:src/plugin_catalog.rs,code:src/plugins/routing.rs | A:GlobalTrigger | S:触发判断不访问文件系统，只决定是否需要调用插件
 plugins.rs[LE7T]: F:公开宿主插件客户端、消息类型、查询路由和拖动请求 | R:code:src/plugins/host.rs,code:src/plugins/routing.rs,code:src/plugin_catalog.rs | A:Client,Request,QueryRouting | S:拖动获取独立于动作执行；查询附件由请求所有权维持
@@ -306,7 +306,7 @@ registry.rs[AU6M]: F:根据插件清单变更协调宿主窗口持有的全局�
 
 ===D:/Project/my/MiniLauncher/src/plugins/===
 host.rs[AE9L]: F:编排常驻和按需会话、查询取消、部分结果、执行回调及拖动解析 | R:code:src/plugins/session.rs,code:src/plugins/routing.rs,code:src/plugins/protocol.rs,code:src/providers.rs | A:Host | S:60 ms 防抖只适用于全局触发；常驻实例免空闲回收且不占按需池，过期 generation 的结果不能提交
-host_tests.rs[TE5L]: F:验证插件进程隔离、作用域路由、查询取消、结果合并和动作协议 | R:code:src/plugins/host.rs,code:src/plugins/session.rs,code:src/plugins/protocol.rs,code:src/providers.rs | A:- | S:-
+host_tests.rs[TE5L]: F:验证通用插件清单、进程隔离、作用域路由、查询取消、结果合并和动作协议 | R:code:src/plugins/host.rs,code:src/plugins/session.rs,code:src/plugins/protocol.rs,code:src/providers.rs | A:- | S:-
 protocol.rs[ME8M]: F:解析插件结果及动作并转成宿主统一条目，校验标识、预览、上下文操作和面板 | R:code:src/result.rs,code:src/result/text_panel.rs,code:src/drag_data.rs | A:parse_items,PluginAction | S:同一响应中重复结果 ID 无效；回调动作随结果绑定插件归属，预览路径以插件目录作为基准
 routing.rs[DE6T]: F:从输入选择空输入直显、显式关键词或通配插件路由 | R:code:src/plugin_trigger.rs,code:src/plugins/host.rs | A:route_plugins | S:显式命中移除关键词并独占路由；全局匹配用原始输入，同优先级保留发现顺序
 session.rs[ME9M]: F:创建并隔离插件进程，执行有边界的 NDJSON RPC、响应匹配与会话回收 | R:code:src/plugins/host.rs,code:src/plugin_rpc.rs,code:src/plugin_catalog.rs | A:Session,RpcError | S:Job 负责结束进程树；已发送请求取消时记住弃置截止时间，避免迟到响应污染后续调用
@@ -386,15 +386,15 @@ settings.default.toml[FE4T]: F:默认启用链接插件，登记 link 和全局�
 settings.schema.json[FE4T]: F:为通用设置界面声明允许的应用链接协议数组及填写说明 | R:code:plugins/link-opener/settings.default.toml,code:plugins/link-opener/main.rs | A:- | S:-
 
 ===D:/Project/my/MiniLauncher/plugins/arke-search/===
-README.md[SE4T]: F:说明独立 Arke 搜索插件的安装、索引前提、可执行文件路径及搜索入口 | R:code:plugins/arke-search/plugin.json,code:plugins/arke-search/settings.schema.json | A:arke | S:最低支持 Arke 0.12.0
+README.md[SE4T]: F:说明 Arke 插件的预装与启用、索引前提、可执行文件路径及搜索入口 | R:code:plugins/arke-search/plugin.json,code:plugins/arke-search/settings.schema.json | A:arke | S:最低支持 Arke 0.12.0
 main.rs[IE7S]: F:通过 Arke CLI 执行插件查询并把绝对路径命中转为通用 open 条目 | R:code:plugins/arke-search/plugin.json,code:src/plugin_rpc.rs,code:src/plugins/protocol.rs | A:initialize,query | S:无窗口子进程从 stdin 收取 API v1 JSON；超时收回进程；综合查询中引擎错误降为空结果；缺省从 PATH 解析 arke.exe
 plugin.json[FE4T]: F:声明 Arke 插件的协议版本、关键词、设置模板和进程时限 | R:code:plugins/arke-search/main.rs,code:plugins/arke-search/settings.default.toml | A:arke | S:-
-settings.default.toml[FE3T]: F:提供 Arke 可执行文件的空路径默认值 | R:code:plugins/arke-search/main.rs,code:plugins/arke-search/settings.schema.json | A:executable_path | S:空路径使用 PATH
+settings.default.toml[FE3T]: F:声明 Arke 插件默认停用及空的可执行文件路径 | R:code:plugins/arke-search/main.rs,code:plugins/arke-search/settings.schema.json | A:enabled,executable_path | S:空路径使用 PATH
 settings.schema.json[FE3T]: F:向通用设置页公开 Arke 可执行文件路径 | R:code:plugins/arke-search/main.rs,code:plugins/arke-search/settings.default.toml | A:executable_path | S:-
 
 ===D:/Project/my/MiniLauncher/plugins/everything-search/===
-README.md[SE4T]: F:说明独立 Everything 插件的安装、客户端依赖及旧配置处理 | R:code:plugins/everything-search/plugin.json,code:plugins/everything-search/main.rs | A:e | S:旧宿主设置只保留查阅，插件设置需单独配置
+README.md[SE4T]: F:说明 Everything 插件的预装、启用、客户端依赖及旧配置处理 | R:code:plugins/everything-search/plugin.json,code:plugins/everything-search/main.rs | A:e | S:旧宿主设置只保留查阅，插件设置需单独配置
 ipc.rs[IB7M]: F:维护 Everything Unicode IPC 消息窗口并返回命中的名称和路径 | R:code:plugins/everything-search/main.rs | A:Client,Hit | S:窗口和定时器由专用线程持有；应答标识须匹配当前请求；解码拒绝越界偏移和超过查询限制的结果
 main.rs[EE6T]: F:将通用插件查询转为 Everything IPC 调用并输出 open 动作 | R:code:plugins/everything-search/ipc.rs,code:src/plugin_rpc.rs,code:src/plugins/protocol.rs | A:initialize,query | S:首次非空查询才创建 IPC 客户端，综合查询中引擎错误降为空结果
 plugin.json[FE4T]: F:声明 Everything 搜索插件的关键词、执行入口和进程时限 | R:code:plugins/everything-search/main.rs,code:plugins/everything-search/settings.default.toml | A:e | S:-
-settings.default.toml[FE3T]: F:声明 Everything 插件的默认启用状态和显式关键词 | R:code:plugins/everything-search/plugin.json | A:enabled,keywords | S:-
+settings.default.toml[FE3T]: F:声明 Everything 插件默认停用及显式搜索关键词 | R:code:plugins/everything-search/plugin.json | A:enabled,keywords | S:-
