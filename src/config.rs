@@ -26,7 +26,7 @@ pub struct Settings {
     pub aliases: HashMap<String, String>,
     // Retired configuration accepted so existing settings files remain readable.
     #[serde(rename = "everything", skip_serializing)]
-    _retired_search_settings: Option<toml::Value>,
+    _retired_search_settings: Option<serde::de::IgnoredAny>,
     pub plugins: PluginSettings,
     pub web_search: crate::web_search::WebSearchSettings,
     pub scope_menu: crate::scope_menu::MenuSettings,

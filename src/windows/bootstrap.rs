@@ -139,21 +139,20 @@ pub fn run() -> Result<(), String> {
                 if cancelled() {
                     continue;
                 }
-                let entries = if let Some(entry) = request.web_entry {
-                    vec![entry]
-                } else if request.file_only {
-                    Vec::new()
-                } else {
-                    let Some(entries) = search::query_cancellable(
-                        &request.index,
-                        &request.text,
-                        &request.history,
-                        request.limit,
-                        cancelled,
-                    ) else {
-                        continue;
-                    };
-                    entries
+                let entries = match request.task {
+                    SearchTask::Web(entry) => entry.into_iter().collect(),
+                    SearchTask::Applications { text, index, history } => {
+                        let Some(entries) = search::query_cancellable(
+                            &index,
+                            &text,
+                            &history,
+                            index.len().saturating_add(1),
+                            cancelled,
+                        ) else {
+                            continue;
+                        };
+                        entries
+                    }
                 };
                 if cancelled() {
                     continue;

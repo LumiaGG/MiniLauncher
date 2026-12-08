@@ -154,14 +154,18 @@ impl State {
         }
         self.sync_accessibility(true);
         if query_apps {
+            let task = if web_explicit {
+                SearchTask::Web(web_entry)
+            } else {
+                SearchTask::Applications {
+                    text,
+                    index: self.index.clone(),
+                    history: self.history.clone(),
+                }
+            };
             let _ = self.search_sender.send(SearchRequest {
                 generation: self.query.generation,
-                text,
-                index: self.index.clone(),
-                history: self.history.clone(),
-                limit: self.index.len().saturating_add(1),
-                file_only: web_explicit,
-                web_entry,
+                task,
             });
         }
     }

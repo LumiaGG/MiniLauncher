@@ -269,7 +269,7 @@ web.rs[EU5L]: F:管理网页搜索引擎表单、默认引擎、顺序和删除�
 app_index.rs[DB7S]: F:从设置路径、标准目录、Shell 应用目录及别名建立应用搜索索引 | R:code:src/app_index/shell_apps.rs,code:src/config.rs,code:src/search.rs | A:build_index | S:同名 Shell 应用只填补快捷方式缺口，卸载入口被过滤
 calculator.rs[KB4S]: F:识别并求值短算术表达式，供搜索生成计算结果 | R:code:src/search.rs | A:calculate | S:输入超过 256 字节或不含运算标记时跳过
 clipboard_image.rs[IU7L]: F:读写剪贴板图像并统一解码、校验、缩放与输出 PNG/DIB | R:code:src/image_cache.rs,code:src/input_attachment.rs,code:plugins/clipboard-history/history.rs | A:Image,read_clipboard_image,decode,read_encoded | S:以 40 MiB 解码预算和 16384 单边限制约束不可信输入；区分编码容量与像素容量
-config.rs[PC9L]: F:定位、校验、补全并原子保存宿主 TOML 配置 | R:code:resources/settings.default.toml,code:src/storage.rs,code:src/plugin_config.rs,code:src/scope_menu.rs,code:src/file_io.rs | A:Settings,load,parse_and_complete,save_settings,settings_path | S:旧搜索配置仅为反序列化兼容而接受；补全使用文档模型保留既有字段、注释和引擎顺序；保存补全前保留旧内容
+config.rs[PC9L]: F:定位、校验、补全并原子保存宿主 TOML 配置 | R:code:resources/settings.default.toml,code:src/storage.rs,code:src/plugin_config.rs,code:src/scope_menu.rs,code:src/file_io.rs | A:Settings,load,parse_and_complete,save_settings,settings_path | S:旧搜索表由反序列化器丢弃内容，磁盘 TOML 保留旧表与注释；补全保留引擎顺序且保存前备份旧内容
 diagnostics.rs[CO3T]: F:按环境变量启用插件链路计时并输出阶段、标识和耗时 | R:code:src/plugins/host.rs | A:timing | S:-
 drag_data.rs[CE5T]: F:定义拖拽文本、图片、文件以及按插件 ID 延迟解析的数据源 | R:code:src/plugins/host.rs,code:src/windows/dragdrop.rs | A:DragData,DragSource | S:文本非空且限 64 KiB，文件组最多 64 条；相对路径以插件目录解析后需为绝对路径
 file_io.rs[PD5T]: F:在目标同目录创建进程专用临时文件并原子替换 | R:code:src/config.rs,code:src/history.rs | A:write_atomic | S:-
@@ -291,7 +291,7 @@ scope_menu.rs[DC7M]: F:根据综合、网页和已发现插件与持久偏好构
 search.rs[KB8M]: F:匹配应用名、拼音和首字母并按使用记录、置顶与文字匹配打分 | R:code:src/app_index.rs,code:src/result.rs,code:src/history.rs,code:src/calculator.rs | A:query,query_cancellable,pin_query,url_encode | S:置顶和移除只作用于应用；可取消的后台评分会在代次变化时提早退出
 storage.rs[PD8L]: F:选择便携或用户数据根并在重启时执行显式迁移、冲突备份和路径重写 | R:code:src/config.rs,code:settings-gui/src/gui.rs | A:data_dir,initialize,request_mode,DATA_DIR_ENV | S:安装目录的 selector 独立于数据根；进程内将活跃根固定，新的便携安装不自动导入 APPDATA，迁移保留源目录
 web_search.rs[DB6S]: F:校验网页引擎配置、解析独占关键词并构建 URL 动作和网页兜底 | R:code:src/providers.rs,code:src/config.rs,code:settings-gui/src/gui/page_model.rs,code:src/search.rs | A:WebSearchSettings,Engine | S:查询替换使用 URL 编码；插件关键词冲突由配置及通用插件目录校验
-windows.rs[AU9L]: F:管理 Win32 启动器状态，协调窗口、输入、应用与插件来源和状态胶囊 | R:code:src/windows/messages.rs,code:src/windows/bootstrap.rs,code:src/windows/text_panel.rs,code:src/providers.rs,code:src/windows/execution.rs | A:State,parse_status_capsule | S:状态胶囊走通用 WM_COPYDATA；查询代次隔离迟到结果；隐藏清理期间阻止消息过程重新借用状态，清除面板时不请求焦点
+windows.rs[AU9L]: F:管理 Win32 启动器状态，协调窗口、输入、查询任务和状态胶囊 | R:code:src/windows/messages.rs,code:src/windows/bootstrap.rs,code:src/windows/text_panel.rs,code:src/providers.rs,code:src/windows/execution.rs | A:State,parse_status_capsule,SearchTask | S:状态胶囊走通用 WM_COPYDATA；查询代次隔离迟到结果；隐藏清理期间阻止消息过程重新借用状态，清除面板时不请求焦点
 
 ===D:/Project/my/MiniLauncher/src/app_index/===
 shell_apps.rs[IB5S]: F:通过 COM AppsFolder 枚举已注册的 Store 与 Shell 应用并封装成条目 | R:code:src/app_index.rs,code:src/result.rs,code:src/windows/icons.rs | A:entries | S:使用 Shell 解析身份构造启动目标，跳过名称或身份不可读取的注册项
@@ -318,7 +318,7 @@ text_panel.rs[CE7S]: F:定义插件文本面板布局、状态、选择能力及
 accessibility.rs[IU6T]: F:同步真实窗口的结果、状态、边界与焦点到 UI Automation 树 | R:code:src/windows/accessibility/tree.rs,code:src/windows.rs | A:sync_accessibility | S:-
 animation.rs[RU6M]: F:驱动窗口进出与尺寸过渡的计时器和插值 | R:code:src/windows.rs | A:Tween,FrameClock | S:只在过渡期间启动帧时钟，常规消息不重置节奏
 backdrop.rs[IU5T]: F:适配 DWM Mica/Acrylic 与弹窗非客户区消息，选择实色或透明背景 | R:code:src/windows.rs,code:src/windows/render.rs | A:apply,apply_popup,background | S:-
-bootstrap.rs[EU8M]: F:启动宿主 Win32 消息循环、初始化 OLE 与渲染并接线应用索引与通用插件工作线程 | R:code:src/windows.rs,code:src/windows/config_watch.rs,code:src/plugins.rs,code:src/providers.rs | A:run | S:PerMonitorV2 在窗口创建前设置；已有实例时交接启动请求；等待失败先捕获 Win32 错误再清除窗口状态与退出
+bootstrap.rs[EU8M]: F:启动 Win32 消息循环，初始化 OLE 与渲染并接线查询任务和插件工作线程 | R:code:src/windows.rs,code:src/windows/config_watch.rs,code:src/plugins.rs,code:src/providers.rs | A:run | S:PerMonitorV2 在窗口创建前设置；已有实例时交接启动请求；等待失败先捕获 Win32 错误再清除窗口状态与退出
 buffer.rs[RP4T]: F:跨绘制帧和尺寸动画复用 GDI 内存 DC 与 DIB | R:code:src/windows/render.rs | A:Buffer | S:-
 config_watch.rs[RC6T]: F:监听配置目录变化并在工作线程预加载配置及插件目录 | R:code:src/config.rs,code:src/plugin_catalog.rs,code:src/windows/bootstrap.rs | A:Watcher,Prepared | S:监听随 stop 句柄结束并回收工作线程
 drag_image.rs[IU5M]: F:以可见行内容创建鼠标跟随的原生拖拽图像悬浮层 | R:code:src/windows/dragdrop.rs,code:src/windows/rows.rs | A:snapshot,Overlay,follow,hide | S:构造拖动预览只使用可见内容，不读取原始图片
@@ -335,7 +335,7 @@ paste.rs[IU8L]: F:捕获唤出前窗口与输入焦点并在合法恢复目标�
 picture_viewer.rs[EU6M]: F:创建不抢焦点的原图预览窗口并异步加载符合屏幕的图像 | R:code:src/image_cache.rs,code:src/windows/gfx/window.rs,code:src/windows/rows.rs | A:CLOSE | S:键盘焦点保留在启动器，关闭预览使后台任务跳过后续工作
 plugin_selection.rs[IU6M]: F:根据插件快捷键选择范围，或获取唤出前窗口的选中文本作为预填 | R:code:src/hotkey/registry.rs,code:src/windows/scope.rs | A:start_plugin_selection,toggle_plugin_scope | S:复制必须来自捕获的目标窗口；通过剪贴板更新检测避免复用旧内容
 presentation.rs[DU6M]: F:计算结果高亮、路径缩短和通用查询空态、反馈、重试操作 | R:code:src/windows/render.rs,code:src/windows/query.rs | A:literal_ranges,compact_path | S:高亮把小写匹配映回原文本 UTF-16 范围以保全 Unicode 边界
-query.rs[AB9L]: F:建立查询路由和范围上下文，派发应用及插件查询并消费异步结果与状态事件 | R:code:src/providers.rs,code:src/windows.rs,code:src/plugins.rs,code:src/windows/scope.rs | A:Route,Model,request_search,drain_events | S:查询代次隔离过期结果；同上下文可保留旧呈现，插件回调标识须由当前代次重新提供；显式网页请求优先于通用插件关键词分流
+query.rs[AB9L]: F:建立范围和查询路由，派发网页或应用任务以及通用插件查询并消费异步结果 | R:code:src/providers.rs,code:src/windows.rs,code:src/plugins.rs,code:src/windows/scope.rs | A:Route,Model,request_search,drain_events | S:代次隔离过期结果；同上下文可保留旧呈现，插件回调标识须由当前代次重新提供；显式网页请求优先于通用插件关键词分流
 render.rs[EU8L]: F:组合绘制搜索框、候选、文本面板、空态和反馈的原生画面 | R:code:src/windows/rows.rs,code:src/windows/gfx/window.rs,code:src/windows/backdrop.rs,code:src/windows/presentation.rs | A:paint | S:退出动画复用最后组成的场景，避免按清空后的输入状态重绘
 rows.rs[EU8L]: F:测量和绘制变高候选、标题、图像与文本面板，调度可见行缩略图 | R:code:src/windows/rows/measure.rs,code:src/list.rs,code:src/windows/render.rs,code:src/image_cache.rs | A:Measurements,PreviewRequest,reflow_rows,queue_visible_previews | S:缩略图按显示边界解码，避免使用未经约束的图片元数据尺寸分配
 scope.rs[AU7M]: F:维护综合、网页和插件搜索范围、可用来源、切换控件及顶栏状态胶囊 | R:code:src/scope_menu.rs,code:src/windows/query.rs,code:src/windows/item_menu.rs,code:src/windows.rs | A:Scope,set_scope,available_scopes | S:范围可用性由配置和目录共同决定；菜单独立绘制和命中检测适配长范围名称
@@ -387,14 +387,14 @@ settings.schema.json[FE4T]: F:为通用设置界面声明允许的应用链接�
 
 ===D:/Project/my/MiniLauncher/plugins/arke-search/===
 README.md[SE4T]: F:说明独立 Arke 搜索插件的安装、索引前提、可执行文件路径及搜索入口 | R:code:plugins/arke-search/plugin.json,code:plugins/arke-search/settings.schema.json | A:arke | S:最低支持 Arke 0.12.0
-main.rs[IE7S]: F:以通用插件查询调用 Arke CLI 并将绝对路径命中转为可打开条目 | R:code:plugins/arke-search/plugin.json,code:src/plugin_rpc.rs,code:src/plugins/protocol.rs | A:initialize,query | S:以无窗口子进程用 stdin 提交 API v1 JSON；超时回收子进程；综合查询中引擎错误降为空结果；缺省从 PATH 解析 arke.exe
+main.rs[IE7S]: F:通过 Arke CLI 执行插件查询并把绝对路径命中转为通用 open 条目 | R:code:plugins/arke-search/plugin.json,code:src/plugin_rpc.rs,code:src/plugins/protocol.rs | A:initialize,query | S:无窗口子进程从 stdin 收取 API v1 JSON；超时收回进程；综合查询中引擎错误降为空结果；缺省从 PATH 解析 arke.exe
 plugin.json[FE4T]: F:声明 Arke 插件的协议版本、关键词、设置模板和进程时限 | R:code:plugins/arke-search/main.rs,code:plugins/arke-search/settings.default.toml | A:arke | S:-
 settings.default.toml[FE3T]: F:提供 Arke 可执行文件的空路径默认值 | R:code:plugins/arke-search/main.rs,code:plugins/arke-search/settings.schema.json | A:executable_path | S:空路径使用 PATH
 settings.schema.json[FE3T]: F:向通用设置页公开 Arke 可执行文件路径 | R:code:plugins/arke-search/main.rs,code:plugins/arke-search/settings.default.toml | A:executable_path | S:-
 
 ===D:/Project/my/MiniLauncher/plugins/everything-search/===
 README.md[SE4T]: F:说明独立 Everything 插件的安装、客户端依赖及旧配置处理 | R:code:plugins/everything-search/plugin.json,code:plugins/everything-search/main.rs | A:e | S:旧宿主设置只保留查阅，插件设置需单独配置
-ipc.rs[IB7M]: F:在插件内维护消息窗口，查询并解析 Everything Unicode IPC | R:code:plugins/everything-search/main.rs | A:Client,Hit | S:消息窗口和定时器由专用线程持有；应答标识与当前请求匹配才解码，拒绝越界偏移和超过查询限制的结果
-main.rs[EE6T]: F:将通用插件查询转为 Everything IPC 调用并输出可打开的路径条目 | R:code:plugins/everything-search/ipc.rs,code:src/plugin_rpc.rs,code:src/plugins/protocol.rs | A:initialize,query | S:IPC 客户端首次非空查询时创建，综合查询中引擎错误降为空结果
+ipc.rs[IB7M]: F:维护 Everything Unicode IPC 消息窗口并返回命中的名称和路径 | R:code:plugins/everything-search/main.rs | A:Client,Hit | S:窗口和定时器由专用线程持有；应答标识须匹配当前请求；解码拒绝越界偏移和超过查询限制的结果
+main.rs[EE6T]: F:将通用插件查询转为 Everything IPC 调用并输出 open 动作 | R:code:plugins/everything-search/ipc.rs,code:src/plugin_rpc.rs,code:src/plugins/protocol.rs | A:initialize,query | S:首次非空查询才创建 IPC 客户端，综合查询中引擎错误降为空结果
 plugin.json[FE4T]: F:声明 Everything 搜索插件的关键词、执行入口和进程时限 | R:code:plugins/everything-search/main.rs,code:plugins/everything-search/settings.default.toml | A:e | S:-
 settings.default.toml[FE3T]: F:声明 Everything 插件的默认启用状态和显式关键词 | R:code:plugins/everything-search/plugin.json | A:enabled,keywords | S:-

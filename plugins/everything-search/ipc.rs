@@ -17,7 +17,7 @@ struct Query {
     pub text: String,
     pub max_results: usize,
     pub timeout_ms: u32,
-    reply: Sender<Result<(Vec<Hit>, usize), String>>,
+    reply: Sender<Result<Vec<Hit>, String>>,
 }
 pub struct Client {
     sender: Sender<Query>,
@@ -77,7 +77,7 @@ impl Client {
             window: window.recv().unwrap_or(0),
         }
     }
-    pub fn query(&self, text: &str, max_results: usize) -> Result<(Vec<Hit>, usize), String> {
+    pub fn query(&self, text: &str, max_results: usize) -> Result<Vec<Hit>, String> {
         let (reply, result) = mpsc::channel();
         if self.window == 0
             || self
@@ -111,7 +111,6 @@ impl Drop for Client {
 pub struct Hit {
     pub title: String,
     pub path: String,
-    pub directory: bool,
 }
 struct Host {
     receiver: Receiver<Query>,
@@ -119,7 +118,7 @@ struct Host {
     reply_id: u32,
 }
 impl Host {
-    fn finish(&mut self, result: Result<(Vec<Hit>, usize), String>) {
+    fn finish(&mut self, result: Result<Vec<Hit>, String>) {
         if let Some(pending) = self.current.take() {
             let _ = pending.reply.send(result);
         }
@@ -254,8 +253,7 @@ fn string(bytes: &[u8], offset: usize, minimum: usize) -> Result<String, String>
     }
     Err("Everything 字符串缺少终止符".into())
 }
-fn parse_reply(bytes: &[u8], limit: usize) -> Result<(Vec<Hit>, usize), String> {
-    let total = dword(bytes, 8)? as usize;
+fn parse_reply(bytes: &[u8], limit: usize) -> Result<Vec<Hit>, String> {
     let count = dword(bytes, 20)? as usize;
     if count > limit || count > 1000 {
         return Err("Everything 返回了过多结果".into());
@@ -273,14 +271,9 @@ fn parse_reply(bytes: &[u8], limit: usize) -> Result<(Vec<Hit>, usize), String> 
             .join(&name)
             .to_string_lossy()
             .into_owned();
-        let directory = dword(bytes, item)? & 1 != 0;
-        entries.push(Hit {
-            title: name,
-            path,
-            directory,
-        });
+        entries.push(Hit { title: name, path });
     }
-    Ok((entries, total))
+    Ok(entries)
 }
 
 #[cfg(test)]
@@ -304,8 +297,8 @@ mod tests {
                 .chain(Some(0))
                 .flat_map(u16::to_le_bytes),
         );
-        let (items, total) = parse_reply(&bytes, 200).unwrap();
-        assert_eq!(total, 1);
+        let items = parse_reply(&bytes, 200).unwrap();
+        assert_eq!(items.len(), 1);
         assert_eq!(items[0].title, "测试.txt");
         bytes[32..36].copy_from_slice(&0xfffffff0u32.to_le_bytes());
         assert!(parse_reply(&bytes, 200).is_err());

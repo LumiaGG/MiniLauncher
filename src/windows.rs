@@ -275,12 +275,16 @@ struct Execution {
 
 struct SearchRequest {
     generation: u64,
-    text: String,
-    index: Arc<Vec<Entry>>,
-    history: Arc<History>,
-    limit: usize,
-    file_only: bool,
-    web_entry: Option<Entry>,
+    task: SearchTask,
+}
+
+enum SearchTask {
+    Applications {
+        text: String,
+        index: Arc<Vec<Entry>>,
+        history: Arc<History>,
+    },
+    Web(Option<Entry>),
 }
 
 struct State {

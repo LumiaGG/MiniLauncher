@@ -25,7 +25,6 @@ struct ApiError {
 #[derive(Deserialize)]
 struct Hit {
     path: String,
-    is_dir: bool,
 }
 
 fn executable(params: &Value) -> Result<PathBuf, String> {
@@ -132,9 +131,7 @@ fn parse_reply(bytes: &[u8], limit: u64) -> Result<Value, String> {
         let item = json!({
             "title": title,
             "subtitle": &hit.path[..subtitle],
-            "action_label": if hit.is_dir { "打开文件夹" } else { "打开文件" },
-            "action": {"type": "open", "target": hit.path},
-            "context_actions": [{"title":"复制路径", "action":{"type":"copy", "text":hit.path}}]
+            "action": {"type": "open", "target": hit.path}
         });
         let size = item.to_string().len() + 1;
         if size > remaining {

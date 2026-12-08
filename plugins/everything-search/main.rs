@@ -21,18 +21,19 @@ fn main() {
                     .get_or_insert_with(ipc::Client::start)
                     .query(text, limit as usize);
                 match hits {
-                    Ok((hits, _)) => {
-                        let items = hits.into_iter().map(|hit| {
-                            let title = &hit.title[..hit.title.floor_char_boundary(1024)];
-                            let subtitle = &hit.path[..hit.path.floor_char_boundary(4096)];
-                            json!({
-                                "title": title,
-                                "subtitle": subtitle,
-                                "action_label": if hit.directory { "打开文件夹" } else { "打开文件" },
-                                "action": {"type": "open", "target": hit.path},
-                                "context_actions": [{"title":"复制路径", "action":{"type":"copy", "text":hit.path}}]
+                    Ok(hits) => {
+                        let items = hits
+                            .into_iter()
+                            .map(|hit| {
+                                let title = &hit.title[..hit.title.floor_char_boundary(1024)];
+                                let subtitle = &hit.path[..hit.path.floor_char_boundary(4096)];
+                                json!({
+                                    "title": title,
+                                    "subtitle": subtitle,
+                                    "action": {"type": "open", "target": hit.path}
+                                })
                             })
-                        }).collect();
+                            .collect();
                         Ok(bounded_items(items))
                     }
                     Err(_) if params["is_global"].as_bool() == Some(true) => {
