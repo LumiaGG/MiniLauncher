@@ -4,9 +4,11 @@ use std::{
     sync::mpsc::{self, Sender},
 };
 use windows::{
-    core::{Interface, BSTR},
+    core::{Interface, BSTR, HRESULT},
     Win32::{
-        Foundation::{RPC_E_DISCONNECTED, RPC_E_SERVER_DIED, RPC_E_SERVER_DIED_DNE},
+        Foundation::{
+            CO_E_OBJNOTCONNECTED, RPC_E_DISCONNECTED, RPC_E_SERVER_DIED, RPC_E_SERVER_DIED_DNE,
+        },
         System::{
             Com::{CoCreateInstance, IDispatch, IServiceProvider, CLSCTX_LOCAL_SERVER},
             Variant::VARIANT,
@@ -99,7 +101,11 @@ unsafe fn open(
 ) -> Result<(), String> {
     // Execute inside the desktop Shell so new apps are outside the launcher's process tree.
     if verb == "open" {
-        let mut retry = cached_shell.is_some();
+        // Win32 RPC statuses wrapped as HRESULTs by the COM proxy.
+        const SERVER_UNAVAILABLE: HRESULT = HRESULT::from_win32(1722);
+        const CALL_FAILED: HRESULT = HRESULT::from_win32(1726);
+        const CALL_FAILED_DNE: HRESULT = HRESULT::from_win32(1727);
+        let mut retry = true;
         loop {
             if cached_shell.is_none() {
                 *cached_shell = desktop_shell().ok();
@@ -120,13 +126,24 @@ unsafe fn open(
             ) else {
                 return Ok(());
             };
-            let disconnected = matches!(error.code(), RPC_E_DISCONNECTED | RPC_E_SERVER_DIED_DNE);
-            if disconnected || error.code() == RPC_E_SERVER_DIED {
+            let code = error.code();
+            let safe_to_retry = matches!(
+                code,
+                CO_E_OBJNOTCONNECTED
+                    | RPC_E_DISCONNECTED
+                    | RPC_E_SERVER_DIED_DNE
+                    | SERVER_UNAVAILABLE
+                    | CALL_FAILED_DNE
+            );
+            if safe_to_retry || matches!(code, RPC_E_SERVER_DIED | CALL_FAILED) {
                 *cached_shell = None;
             }
-            // A server that died mid-call may already have launched the app.
-            if !retry || !disconnected {
+            // An ambiguous mid-call failure may already have launched the app.
+            if !safe_to_retry {
                 return Err(error.to_string());
+            }
+            if !retry {
+                break;
             }
             retry = false;
         }
