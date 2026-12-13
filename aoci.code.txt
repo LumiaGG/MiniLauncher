@@ -8,11 +8,12 @@ COPYRIGHT[SV5T]: F:声明原创软件覆盖范围、版权与 GPL-3.0-or-later �
 Cargo.lock[FV5L]: F:锁定宿主、设置、安装器与第三方依赖解析、来源和校验值，含链接插件使用的 URL 解析依赖 | R:code:Cargo.toml,code:settings-gui/Cargo.toml,code:installer/Cargo.toml | A:- | S:-
 Cargo.toml[FV8T]: F:声明 Rust workspace、宿主、独立插件二进制和 Windows 构建依赖 | R:code:Cargo.lock,code:settings-gui/Cargo.toml,code:installer/Cargo.toml,code:scripts/build-release.ps1 | A:mini-launcher,everything-search,arke-search | S:两个搜索插件为独立二进制，发行构建分别打包；安装器预装但新配置默认停用，便携包可单独安装；Shell PIDL 依赖 Win32_UI_Shell_Common
 LICENSE[SV5L]: F:收录 GNU GPL 第三版完整许可正文 | R:code:COPYRIGHT,code:SOURCE.md | A:- | S:-
-README.md[SG6S]: F:说明 0.2 的搜索插件与 Windows 集成变化，以及启动器功能、设置、快捷键和发行安装方式 | R:code:docs/plugins.md,code:SOURCE_BUILD.md,code:plugins/everything-search/README.md,code:plugins/arke-search/README.md | A:- | S:安装器预装两种搜索插件，新配置默认停用；便携版通过独立插件包安装
+README.md[SG6S]: F:作为默认英文入口，说明启动器功能、设置、快捷键、安装和构建，并链接简体中文文档 | R:code:README.zh-CN.md,code:SOURCE_BUILD.md,code:plugins/everything-search/README.md,code:plugins/arke-search/README.md | A:- | S:安装器预装两种文件搜索插件，新配置默认停用；便携版可单独安装插件 ZIP
 SOURCE.md[SV5T]: F:指向发行提交对应的源码、构建文档和许可材料 | R:code:SOURCE_BUILD.md,code:LICENSE | A:- | S:-
 SOURCE_BUILD.md[SV6T]: F:给出 MSVC 下锁定构建和可追溯 GitHub 打包发布步骤 | R:code:scripts/build-release.ps1,code:scripts/publish-release.ps1,code:legal/README.md | A:- | S:普通安装器构建只有占位载荷；发布构建还执行路径映射、二进制扫描和许可汇编
 build.rs[OV5T]: F:在 Windows 构建时生成 ICO 和资源脚本并嵌入应用清单 | R:code:resources/app.manifest,code:Cargo.toml | A:main | S:-
 dev.ps1[XV5T]: F:从项目根调度 Cargo 开发任务，并为宿主运行准备设置程序 | R:code:Cargo.toml,code:settings-gui/Cargo.toml | A:- | S:运行宿主前关闭工作区内旧实例，避免单实例逻辑将调用转发给旧构建
+README.zh-CN.md[SG5S]: F:以简体中文介绍启动器、插件、设置、快捷键、安装与构建，并提供返回英文入口的链接 | R:code:README.md,code:SOURCE_BUILD.md | A:- | S:-
 
 ===D:/Project/my/MiniLauncher/docs/===
 dependency-licenses.csv[SV3L]: F:记录发行依赖的名称、版本、许可、仓库和来源供许可审计 | R:code:legal/README.md,code:Cargo.lock | A:- | S:-
