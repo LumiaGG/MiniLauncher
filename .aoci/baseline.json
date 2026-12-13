@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-21T06:27:20Z",
-  "updated_at": "2026-12-12T12:49:49Z",
+  "updated_at": "2026-12-13T13:27:49Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -29,15 +29,15 @@
     },
     "Cargo.lock": {
       "role": "index",
-      "sha256": "ba857d06b058ca2df2191410d5ef4a9ea04814b73d35d8e6e5d38338efa23220",
+      "sha256": "f1afccdf8c6325a2ba32b610aa32117249b675a70b5f741dcee04abfc16a8b59",
       "size": 210293,
-      "normalized_sha256": "ba857d06b058ca2df2191410d5ef4a9ea04814b73d35d8e6e5d38338efa23220"
+      "normalized_sha256": "f1afccdf8c6325a2ba32b610aa32117249b675a70b5f741dcee04abfc16a8b59"
     },
     "Cargo.toml": {
       "role": "index",
-      "sha256": "91314c4bfabf0ed9189b261e3b94eed31f810da5ffdab48ada3ab16956c9fb98",
+      "sha256": "20314ac6b3deca1bcedd518c66c3129fb3cfb80d7ea2dfa737638835b0609adb",
       "size": 2698,
-      "normalized_sha256": "91314c4bfabf0ed9189b261e3b94eed31f810da5ffdab48ada3ab16956c9fb98"
+      "normalized_sha256": "20314ac6b3deca1bcedd518c66c3129fb3cfb80d7ea2dfa737638835b0609adb"
     },
     "LICENSE": {
       "role": "index",
@@ -47,9 +47,9 @@
     },
     "README.md": {
       "role": "index",
-      "sha256": "9674f4031e7c336157fc93dc5b12cd60a1f18a57ad64aaf3ef9e344ea8885ac9",
-      "size": 11116,
-      "normalized_sha256": "0edbd9cabaaed6d04815745b6321768531de26346605d243670553a85bdcd68f"
+      "sha256": "2bddf4ec991884e8fd901f59e5f5f9ceea4d33c4c3a636b6cb015f25c83909ee",
+      "size": 11956,
+      "normalized_sha256": "89ed47e9e1d8c3dae208f81306cc6fd199983d383d15c82323aa1376ddeb6ce9"
     },
     "SOURCE.md": {
       "role": "index",
@@ -70,9 +70,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "43d4fe6b15cf069da871e8a64b4cc892b91789df2107a8a60da6ac1ea1215eb1",
-      "size": 69325,
-      "normalized_sha256": "43d4fe6b15cf069da871e8a64b4cc892b91789df2107a8a60da6ac1ea1215eb1"
+      "sha256": "d6ed33489b6b1707babbd5e3e4aebc095825be58084064d16e12c3ec307135b9",
+      "size": 69434,
+      "normalized_sha256": "d6ed33489b6b1707babbd5e3e4aebc095825be58084064d16e12c3ec307135b9"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -163,9 +163,9 @@
     },
     "installer/Cargo.toml": {
       "role": "index",
-      "sha256": "b1a377e11d305956361658bf1a1ef1738360b2b5143277426803afb75c7997a4",
+      "sha256": "e173de9f0d02092c547ce12fd5522b757145e24f6eb9817030bb30c854f74a14",
       "size": 1150,
-      "normalized_sha256": "b1a377e11d305956361658bf1a1ef1738360b2b5143277426803afb75c7997a4"
+      "normalized_sha256": "e173de9f0d02092c547ce12fd5522b757145e24f6eb9817030bb30c854f74a14"
     },
     "installer/build.rs": {
       "role": "index",
@@ -1176,9 +1176,9 @@
     },
     "settings-gui/Cargo.toml": {
       "role": "index",
-      "sha256": "f8b3f9a43b5c57feaa43881fb3f0ed53b1a8c04ffb9c4ebbaeeb19b84ef47372",
+      "sha256": "f621884dbc737b64fb5d935fb6340d3bef5269c44b021be19942d5da2dd5f451",
       "size": 787,
-      "normalized_sha256": "846f3202f415ed5a12ea7871612c61602610fb6d2f5c83a98bae062001ec0a95"
+      "normalized_sha256": "a39f06b18f5381fd4b898c85114bb25864b2528b72f748b14e4b947c9bf38a1f"
     },
     "settings-gui/THIRD_PARTY_NOTICES.txt": {
       "role": "index",

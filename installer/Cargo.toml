@@ -1,6 +1,6 @@
 [package]
 name = "mini-launcher-installer"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 default-run = "mini-launcher-setup"
 license = "GPL-3.0-or-later"

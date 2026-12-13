@@ -3687,7 +3687,7 @@ dependencies = [
 
 [[package]]
 name = "mini-launcher"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "embed-resource",
  "pinyin",
@@ -3705,7 +3705,7 @@ dependencies = [
 
 [[package]]
 name = "mini-launcher-config"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "embed-resource",
  "flate2",
@@ -3721,7 +3721,7 @@ dependencies = [
 
 [[package]]
 name = "mini-launcher-installer"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "embed-resource",
  "windows 0.62.2",
