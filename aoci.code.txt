@@ -228,8 +228,8 @@ launch-fixture.rs[TB3T]: F:为 ShellExecute 烟测提供无需窗口的启动目
 measure-plugin-codec.ps1[TE3T]: F:按需构建后运行插件 JSON 编解码性能示例 | R:code:examples/plugin-codec-bench.rs | A:SkipBuild | S:-
 measure-render-memory.ps1[TU4T]: F:关闭旧宿主并以离线 Cargo 测试运行原生渲染内存基准 | R:code:src/windows/gfx/benchmark.rs,code:scripts/stop-launcher.ps1 | A:Release | S:-
 measure-text-panels.py[TU4T]: F:抓取插件结果快照后运行无可见窗口的原生面板布局基准 | R:code:src/windows/gfx/benchmark.rs | A:- | S:快照与报告保留在 artifacts
-publish-release.ps1[OV5T]: F:将 PowerShell 发行发布选项转发给 Python 发布程序 | R:code:scripts/publish-release.py | A:Tag,Repository,NotesFile,SkipBuild | S:-
-publish-release.py[OV8S]: F:校验提交与构建清单，用 GitHub 草稿发布或恢复安装器和 ZIP 上传 | R:code:scripts/build-release.ps1,code:scripts/publish-release.ps1 | A:--tag,--repository,--notes-file,--skip-build | S:完成全部资产上传后才公开；正式发行不可覆盖，失败上传保持草稿
+publish-release.ps1[OV5T]: F:将版本、仓库、审核说明、现有包目录和附件筛选选项转发给 Python 发布程序 | R:code:scripts/publish-release.py | A:Tag,Repository,NotesFile,PackageDirectory,CoreAssetsOnly,SkipBuild | S:-
+publish-release.py[OV8S]: F:校验源码与构建清单，构建或复用产物，并用 GitHub 草稿发布或恢复附件上传 | R:code:scripts/build-release.ps1,code:scripts/publish-release.ps1 | A:--notes-file,--skip-build,--package-directory,--core-assets-only,--tag,--repository | S:复用的产物必须来自已推送分支历史，标签与源码说明使用实际构建提交；仅在指定附件全部上传后公开，正式发行不可覆盖
 reinstall-plugins.ps1[OE5S]: F:为指定安装目录构建、复制和登记选定的自带插件 | R:code:scripts/data-directory.ps1,code:dev.ps1,code:plugins/link-opener/plugin.json | A:InstallDirectory,Plugins,IncludeExample,SkipBuild | S:打包产物与安装宿主或设置不一致时检测哈希，防止以旧协议登记
 restart-test-build.ps1[TV5T]: F:构建并刷新测试发行目录和已安装插件，按选项启动宿主 | R:code:scripts/build-release.ps1,code:scripts/data-directory.ps1,code:plugins/link-opener/plugin.json | A:InstallDirectory,SkipStart,RebuildSettings | S:-
 settings-build-fingerprint.ps1[XV5T]: F:为复用设置程序构建产生稳定的路径与内容指纹 | R:code:scripts/build-release.ps1 | A:- | S:共享 src 变化有意不纳入测试重启的该指纹，涉及设置消费的共享库时需要完整构建

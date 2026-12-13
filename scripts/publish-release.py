@@ -15,6 +15,7 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parent.parent
 API = "https://api.github.com"
+CORE_ASSETS = {"MiniLauncher-Setup-windows-x64.exe", "MiniLauncher-Portable-windows-x64.zip"}
 
 
 def git(*args: str) -> str:
@@ -61,20 +62,20 @@ def request(path: str, token: str, method="GET", data=None, content_type="applic
         return None if response.status == 204 else json.load(response)
 
 
-def release_assets(output: Path, revision: str) -> list[Path]:
+def release_assets(output: Path, revision: str, core_assets_only: bool) -> list[Path]:
     # Use the build's explicit inventory, never glob a directory with old files.
     manifest = json.loads((output / "release-manifest.json").read_text(encoding="utf-8-sig"))
     if manifest["revision"] != revision:
-        raise RuntimeError("Build does not match HEAD; rebuild before publishing")
+        raise RuntimeError("Build does not match the release source revision")
     names = manifest["assets"]
     for name in names:
         if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_-]+-windows-x64\.(?:zip|exe)", name):
             raise RuntimeError("Invalid release inventory filename")
     if len(names) != len(set(names)):
         raise RuntimeError("Duplicate release inventory entry")
-    if not {"MiniLauncher-Setup-windows-x64.exe", "MiniLauncher-Portable-windows-x64.zip"}.issubset(names):
+    if not CORE_ASSETS.issubset(names):
         raise RuntimeError("Missing installer or portable archive")
-    assets = [output / name for name in names]
+    assets = [output / name for name in names if not core_assets_only or name in CORE_ASSETS]
     if any(not path.is_file() or not path.stat().st_size for path in assets):
         raise RuntimeError("Missing or empty release asset")
     return assets
@@ -122,11 +123,24 @@ def main() -> None:
     parser.add_argument("--tag", help="Defaults to v<version> from Cargo.toml")
     parser.add_argument("--repository", help="Defaults to the GitHub origin repository")
     parser.add_argument("--notes-file", type=Path, help="UTF-8 Markdown release notes")
+    parser.add_argument("--package-directory", type=Path, help="Use packages from an existing build with --skip-build")
+    parser.add_argument("--core-assets-only", action="store_true", help="Upload only the installer and portable archive")
     parser.add_argument("--skip-build", action="store_true", help="Use this revision's existing release directory")
     args = parser.parse_args()
+    if args.package_directory and not args.skip_build:
+        parser.error("--package-directory requires --skip-build")
     ensure_clean()
-    revision, short = git("rev-parse", "HEAD"), git("rev-parse", "--short", "HEAD")
-    version = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["package"]["version"]
+    head = git("rev-parse", "HEAD")
+    revision = head
+    if args.package_directory:
+        manifest = json.loads((args.package_directory / "release-manifest.json").read_text(encoding="utf-8-sig"))
+        revision = manifest["revision"]
+        if not re.fullmatch(r"[0-9a-f]{40}", revision):
+            raise RuntimeError("Invalid build revision")
+        if subprocess.run(["git", "merge-base", "--is-ancestor", revision, head], cwd=ROOT).returncode:
+            raise RuntimeError("Build revision is not in the current branch history")
+    version = tomllib.loads(git("show", f"{revision}:Cargo.toml"))["package"]["version"]
+    short = git("rev-parse", "--short", revision)
     tag = args.tag or f"v{version}"
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", tag):
         raise RuntimeError("Tag must be a simple version identifier")
@@ -140,8 +154,12 @@ def main() -> None:
         f"源码提交：`{revision}`。GPL-3.0-or-later；详见随附许可和第三方声明。\n")
     branch = git("branch", "--show-current")
     remote = git("ls-remote", f"https://github.com/{repository}.git", f"refs/heads/{branch}")
-    if not branch or not remote or remote.split()[0] != revision:
+    if not branch or not remote or remote.split()[0] != head:
         raise RuntimeError("Push the current branch to the release repository before publishing")
+    tag_refs = git("ls-remote", f"https://github.com/{repository}.git",
+                   f"refs/tags/{tag}", f"refs/tags/{tag}^{{}}")
+    if tag_refs and tag_refs.splitlines()[-1].split()[0] != revision:
+        raise RuntimeError("Existing tag points to a different build revision")
     token = credentials()
     repo = request(f"/repos/{repository}", token)
     if repo["private"]:
@@ -154,15 +172,17 @@ def main() -> None:
         current_release = None
     if current_release and not current_release["draft"]:
         raise RuntimeError(f"Release {tag} is already published; choose a new version before building")
-    output = ROOT / "target" / "packages" / f"{tag}-{short}"
+    output = args.package_directory or ROOT / "target" / "packages" / f"{tag}-{short}"
     if not args.skip_build:
         subprocess.run(["pwsh", "-NoProfile", "-File", str(ROOT / "scripts/build-release.ps1"),
                         "-OutputDirectory", str(output), "-SourceRepository", f"https://github.com/{repository}"], cwd=ROOT, check=True)
     ensure_clean()
-    if git("rev-parse", "HEAD") != revision:
+    if git("rev-parse", "HEAD") != head:
         raise RuntimeError("HEAD changed during build; restart publishing")
-    assets = release_assets(output, revision)
-    notes += f"\n\n对应版本源码与构建说明：[源码仓库](https://github.com/{repository}/tree/{revision})。\n"
+    assets = release_assets(output, revision, args.core_assets_only)
+    source_url = f"https://github.com/{repository}/tree/{revision}"
+    if source_url not in notes:
+        notes += f"\n\n[Source code and build instructions]({source_url}) · [对应源码与构建说明]({source_url})\n"
     print("Published: " + publish(repository, tag, revision, notes, assets, token), flush=True)
 
 
