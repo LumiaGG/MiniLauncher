@@ -1,6 +1,7 @@
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::{
+    borrow::Cow,
     io::{self, Read, Write},
     os::windows::process::CommandExt,
     path::Path,
@@ -45,6 +46,25 @@ impl Default for Settings {
     }
 }
 
+fn search_query(text: &str) -> Cow<'_, str> {
+    let path = text.trim();
+    let drive_path = matches!(
+        path.as_bytes(),
+        [drive, b':', b'/' | b'\\', ..] if drive.is_ascii_alphabetic()
+    );
+    let body = if drive_path { &path[2..] } else { path };
+    let path_shaped = drive_path
+        || path.starts_with(['/', '\\'])
+        || ["./", ".\\", "../", "..\\"]
+            .iter()
+            .any(|prefix| path.starts_with(prefix));
+    if path_shaped && path.contains('/') && !body.contains([':', '"', '<', '>', '|', '?', '*']) {
+        mini_launcher::windows_path::shell_target(path)
+    } else {
+        Cow::Borrowed(text)
+    }
+}
+
 fn search(settings: &Settings, text: &str, limit: u64) -> Result<Value, String> {
     let path = settings.executable_path.trim();
     let executable = if path.is_empty() {
@@ -55,8 +75,9 @@ fn search(settings: &Settings, text: &str, limit: u64) -> Result<Value, String> 
     if !path.is_empty() && !executable.is_absolute() {
         return Err("请选择 Arke 可执行文件的绝对路径".into());
     }
-    let query =
-        json!({"v": 1, "cmd": "search", "query": text, "limit": limit, "scope": "computer"});
+    let query = json!({
+        "v": 1, "cmd": "search", "query": search_query(text), "limit": limit, "scope": "computer"
+    });
     let mut child = Command::new(executable)
         .args(["--api", "-"])
         .creation_flags(CREATE_NO_WINDOW)
@@ -181,6 +202,23 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn normalizes_windows_paths_without_rewriting_search_expressions() {
+        for (input, expected) in [
+            (r"/Project\my\MiniLauncher", r"\Project\my\MiniLauncher"),
+            ("D:/Project/my/MiniLauncher", r"D:\Project\my\MiniLauncher"),
+            ("//server/share/folder", r"\\server\share\folder"),
+            ("../folder/file", r"..\folder\file"),
+            (r"Project\my\MiniLauncher", r"Project\my\MiniLauncher"),
+            ("https://example.com/report", "https://example.com/report"),
+            ("report ext:pdf", "report ext:pdf"),
+            ("/Project/report ext:pdf", "/Project/report ext:pdf"),
+            ("D:/Project/*.pdf", "D:/Project/*.pdf"),
+        ] {
+            assert_eq!(search_query(input), expected);
+        }
+    }
 
     #[test]
     fn maps_documented_hits_and_unavailable_errors() {

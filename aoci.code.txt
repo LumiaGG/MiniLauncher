@@ -389,7 +389,7 @@ settings.schema.json[FE4T]: F:为通用设置界面声明允许的应用链接�
 
 ===D:/Project/my/MiniLauncher/plugins/arke-search/===
 README.md[SE4T]: F:说明 Arke 插件的启用、索引前提、路径、查询入口与数量及超时设置 | R:code:plugins/arke-search/plugin.json,code:plugins/arke-search/settings.schema.json | A:arke | S:最低支持 Arke 0.12.0，协议帧长度可能先于条数达到上限
-main.rs[IE7S]: F:通过 Arke CLI 执行插件查询并把绝对路径命中转为通用 open 条目 | R:code:plugins/arke-search/plugin.json,code:src/plugin_rpc.rs,code:src/plugin_config.rs | A:initialize,query | S:从私有设置读取限额和超时；查询采用设定与宿主上限的较小值；进程超时退出，综合查询中引擎错误降为空结果
+main.rs[IE7M]: F:通过 Arke CLI 执行插件查询，规范化可识别的 Windows 路径查询并把绝对路径命中转为通用打开条目 | R:code:plugins/arke-search/plugin.json,code:src/plugin_rpc.rs,code:src/plugin_config.rs,code:src/windows_path.rs | A:initialize,query | S:路径查询仅转换分隔符，不补盘符或展开为绝对路径；查询上限取设定与宿主上限的较小值；超时终止 CLI，综合查询中引擎错误降为空结果
 plugin.json[FE4T]: F:声明 Arke 插件的协议、关键词、设置模板及查询资源上限 | R:code:plugins/arke-search/main.rs,code:plugins/arke-search/settings.default.toml | A:arke | S:宿主时限给插件自己的查询超时留余量
 settings.default.toml[FE3T]: F:声明 Arke 默认停用、空程序路径、结果数量及查询超时 | R:code:plugins/arke-search/main.rs,code:plugins/arke-search/settings.schema.json | A:enabled,executable_path,max_results,timeout_ms | S:空路径使用 PATH
 settings.schema.json[FE3T]: F:向通用设置页公开 Arke 程序路径与查询限额 | R:code:plugins/arke-search/main.rs,code:plugins/arke-search/settings.default.toml | A:executable_path,max_results,timeout_ms | S:-
