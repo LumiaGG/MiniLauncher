@@ -1,115 +1,10 @@
 //! A keyword-triggered directory browser using the external plugin protocol.
-use mini_launcher::plugin_rpc::MAX_FRAME;
+use mini_launcher::{plugin_rpc::MAX_FRAME, windows_path::parse_input};
 use serde_json::{json, Value};
 use std::{
     fs, io,
     path::{Path, PathBuf},
 };
-
-fn unquote(mut text: &str) -> &str {
-    text = text.trim();
-    loop {
-        let pair = [('"', '"'), ('\'', '\''), ('“', '”'), ('‘', '’')]
-            .into_iter()
-            .find(|&(left, right)| {
-                text.starts_with(left)
-                    && text.ends_with(right)
-                    && text.len() >= left.len_utf8() + right.len_utf8()
-            });
-        let Some((left, right)) = pair else {
-            return text;
-        };
-        text = &text[left.len_utf8()..text.len() - right.len_utf8()];
-    }
-}
-
-fn decode_uri(text: &str) -> Result<String, String> {
-    let mut bytes = Vec::new();
-    let mut source = text.as_bytes().iter().copied();
-    while let Some(byte) = source.next() {
-        if byte == b'%' {
-            let high = source.next().and_then(|b| (b as char).to_digit(16));
-            let low = source.next().and_then(|b| (b as char).to_digit(16));
-            let (Some(high), Some(low)) = (high, low) else {
-                return Err("file:// 地址包含无效的百分号编码".into());
-            };
-            bytes.push((high * 16 + low) as u8);
-        } else {
-            bytes.push(byte);
-        }
-    }
-    String::from_utf8(bytes).map_err(|_| "file:// 地址不是有效的 UTF-8".into())
-}
-
-fn normalize(query: &str, home: &Path) -> Result<PathBuf, String> {
-    let mut text = unquote(query).to_owned();
-    if text
-        .get(..7)
-        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("file://"))
-    {
-        let uri = text[7..].replace('\\', "/");
-        text = if uri.starts_with('/') {
-            decode_uri(uri.trim_start_matches('/'))?
-        } else if uri.as_bytes().get(1) == Some(&b':') {
-            decode_uri(&uri)?
-        } else if uri
-            .get(..10)
-            .is_some_and(|s| s.eq_ignore_ascii_case("localhost/"))
-        {
-            decode_uri(&uri[10..])?
-        } else {
-            format!("\\\\{}", decode_uri(&uri)?)
-        };
-    } else {
-        let mut expanded = String::new();
-        let mut rest = text.as_str();
-        while let Some(start) = rest.find('%') {
-            expanded.push_str(&rest[..start]);
-            let Some(end) = rest[start + 1..].find('%') else {
-                rest = &rest[start..];
-                break;
-            };
-            let name = &rest[start + 1..start + 1 + end];
-            expanded.push_str(&std::env::var(name).unwrap_or_else(|_| format!("%{name}%")));
-            rest = &rest[start + end + 2..];
-        }
-        expanded.push_str(rest);
-        text = expanded;
-    }
-    if text.is_empty() || text.chars().any(char::is_control) {
-        return Err("请输入有效的文件或文件夹路径".into());
-    }
-    text = text.replace('/', "\\");
-    // Collapse pasted/escaped separators while retaining UNC and device prefixes.
-    let unc = text.starts_with("\\\\");
-    let mut normalized = String::new();
-    for character in text.chars() {
-        if character != '\\' || !normalized.ends_with('\\') {
-            normalized.push(character);
-        }
-    }
-    if unc {
-        normalized.insert(0, '\\');
-    }
-    if normalized == "~" {
-        return Ok(home.to_path_buf());
-    }
-    let path = if let Some(relative) = normalized.strip_prefix("~\\") {
-        home.join(relative)
-    } else {
-        let path = PathBuf::from(normalized);
-        if path.is_absolute() {
-            path
-        } else {
-            home.join(path)
-        }
-    };
-    let path = std::path::absolute(path).map_err(|error| error.to_string())?;
-    if path.to_string_lossy().len() > 32768 {
-        return Err("路径超出插件协议的长度限制".into());
-    }
-    Ok(path)
-}
 
 fn display_text(text: &str, maximum: usize) -> &str {
     let mut end = text.len().min(maximum);
@@ -134,7 +29,7 @@ fn query(text: &str, maximum: usize, home: &Path) -> Result<Vec<Value>, String> 
     if text.trim().is_empty() || maximum == 0 {
         return Ok(Vec::new());
     }
-    let path = normalize(text, home)?;
+    let path = parse_input(text, home)?;
     let metadata =
         fs::metadata(&path).map_err(|error| format!("无法访问 {}：{error}", path.display()))?;
     let directory = if metadata.is_dir() {
@@ -240,30 +135,30 @@ mod tests {
             "file:///D:/Some%20Folder/%E4%B8%AD%E6%96%87/file.txt",
         ] {
             assert_eq!(
-                normalize(input, home).unwrap(),
+                parse_input(input, home).unwrap(),
                 Path::new(r"D:\Some Folder\中文\file.txt")
             );
         }
-        assert_eq!(normalize(r"~\Desktop", home).unwrap(), home.join("Desktop"));
+        assert_eq!(parse_input(r"~\Desktop", home).unwrap(), home.join("Desktop"));
         assert_eq!(
-            normalize(r"%USERPROFILE%", home).unwrap(),
+            parse_input(r"%USERPROFILE%", home).unwrap(),
             PathBuf::from(std::env::var_os("USERPROFILE").unwrap())
         );
         assert_eq!(
-            normalize("file://server/share/a%20b", home).unwrap(),
+            parse_input("file://server/share/a%20b", home).unwrap(),
             Path::new(r"\\server\share\a b")
         );
         assert_eq!(
-            normalize("//server//share/a", home).unwrap(),
+            parse_input("//server//share/a", home).unwrap(),
             Path::new(r"\\server\share\a")
         );
         assert_eq!(
-            normalize(r"\\?\D:\中文", home).unwrap(),
+            parse_input(r"\\?\D:\中文", home).unwrap(),
             Path::new(r"\\?\D:\中文")
         );
-        assert_eq!(normalize("D:/", home).unwrap(), Path::new(r"D:\"));
-        assert!(normalize("file:///D:/bad%xx", home).is_err());
-        assert!(normalize("D:\0oops", home).is_err());
+        assert_eq!(parse_input("D:/", home).unwrap(), Path::new(r"D:\"));
+        assert!(parse_input("file:///D:/bad%xx", home).is_err());
+        assert!(parse_input("D:\0oops", home).is_err());
     }
 
     #[test]

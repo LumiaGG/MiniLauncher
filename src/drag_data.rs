@@ -34,7 +34,7 @@ fn resolve_path(path: &mut PathBuf, directory: &Path) -> Result<(), String> {
     if path.as_os_str().is_empty() || path.to_string_lossy().contains('\0') {
         return Err("拖动路径无效".into());
     }
-    *path = directory.join(&*path);
+    *path = crate::windows_path::resolve_plugin_path(directory, path);
     if !path.is_absolute() || path.to_string_lossy().len() > 32768 {
         return Err("拖动路径必须为绝对路径且不超过 32768 字节".into());
     }

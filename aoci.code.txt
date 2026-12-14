@@ -170,7 +170,7 @@ tests.rs[TE4M]: F:验证旧历史兼容、文件失效、帧大小、置顶清�
 
 ===D:/Project/my/MiniLauncher/plugins/path-opener/===
 README.md[SE4T]: F:说明路径插件显式和全局路由、Windows 路径格式和不可枚举目录行为 | R:code:plugins/path-opener/main.rs,code:plugins/path-opener/plugin.json | A:- | S:-
-main.rs[DE6M]: F:规范化输入 Windows 路径、枚举已有文件目录并返回通用打开与复制动作 | R:code:plugins/path-opener/plugin.json,code:src/plugin_rpc.rs | A:normalize,query | S:相对路径以用户目录为基准；保留 UNC 前缀，返回前控制重复路径造成的帧膨胀
+main.rs[DE6M]: F:调用共享路径输入解析并枚举已有文件和目录，返回通用打开与复制动作 | R:code:src/windows_path.rs,code:plugins/path-opener/plugin.json,code:src/plugin_rpc.rs | A:query | S:结果在序列化前按协议帧容量截断
 plugin.json[FE4T]: F:声明路径插件触发词、路径型全局触发与 30 秒空闲回收 | R:code:plugins/path-opener/main.rs | A:- | S:-
 settings.default.toml[FE3T]: F:启用路径插件并默认加入显式与全局触发词 | R:code:plugins/path-opener/plugin.json | A:- | S:-
 
@@ -272,27 +272,28 @@ calculator.rs[KB4S]: F:识别并求值短算术表达式，供搜索生成计算
 clipboard_image.rs[IU7L]: F:读写剪贴板图像并统一解码、校验、缩放与输出 PNG/DIB | R:code:src/image_cache.rs,code:src/input_attachment.rs,code:plugins/clipboard-history/history.rs | A:Image,read_clipboard_image,decode,read_encoded | S:以 40 MiB 解码预算和 16384 单边限制约束不可信输入；区分编码容量与像素容量
 config.rs[PC9L]: F:定位、校验、补全并原子保存宿主 TOML 配置 | R:code:resources/settings.default.toml,code:src/storage.rs,code:src/plugin_config.rs,code:src/scope_menu.rs,code:src/file_io.rs | A:Settings,load,parse_and_complete,save_settings,settings_path | S:旧搜索表由反序列化器丢弃内容，磁盘 TOML 保留旧表与注释；补全保留引擎顺序且保存前备份旧内容
 diagnostics.rs[CO3T]: F:按环境变量启用插件链路计时并输出阶段、标识和耗时 | R:code:src/plugins/host.rs | A:timing | S:-
-drag_data.rs[CE5T]: F:定义拖拽文本、图片、文件以及按插件 ID 延迟解析的数据源 | R:code:src/plugins/host.rs,code:src/windows/dragdrop.rs | A:DragData,DragSource | S:文本非空且限 64 KiB，文件组最多 64 条；相对路径以插件目录解析后需为绝对路径
+drag_data.rs[CE5T]: F:定义拖拽文本、图片、文件以及按插件 ID 延迟解析的数据源 | R:code:src/windows_path.rs,code:src/plugins/host.rs,code:src/windows/dragdrop.rs | A:DragData,DragSource | S:文本非空且限 64 KiB，文件组最多 64 条；相对路径以插件目录解析后需为绝对路径
 file_io.rs[PD5T]: F:在目标同目录创建进程专用临时文件并原子替换 | R:code:src/config.rs,code:src/history.rs | A:write_atomic | S:-
 history.rs[PD7S]: F:维护应用使用计数、按查询置顶与移除规则并持久化历史 | R:code:src/file_io.rs,code:src/history/control.rs,code:src/search.rs | A:History,Usage,Edit,apply_edits,prune | S:修剪优先保留已置顶或已移除的规则，单条管理编辑不丢弃历史使用状态
 hotkey.rs[IU7M]: F:解析并注册宿主与插件共用的全局组合键和同键双击 | R:code:src/hotkey/double_tap.rs,code:src/hotkey/registry.rs | A:Hotkey,PluginShortcut,Prefill,cancel_pending_double_taps | S:组合键使用 MOD_NOREPEAT；双击通过全局钩子识别并保留原按键行为
 image_cache.rs[RP6S]: F:按文件身份共享预览和拖动正在使用的原图、缩放图及 PNG | R:code:src/clipboard_image.rs,code:src/windows/drag_image.rs | A:asset,Asset,SharedImage | S:全局缓存仅持弱引用，最后一个使用者释放后不残留图像与编码字节
 input_attachment.rs[RE5T]: F:把宿主图片输入编码为带共享文件生命周期的查询附件 | R:code:src/clipboard_image.rs,code:src/plugins.rs | A:InputImage | S:序列化仅传路径和尺寸，最后一个引用释放才删除临时文件
-lib.rs[LG5T]: F:导出宿主、设置和插件共用的配置、搜索、清单及协议模块 | R:code:src/main.rs,code:settings-gui/Cargo.toml | A:- | S:-
+lib.rs[LG5T]: F:导出宿主、设置和插件共用的配置、搜索、清单、协议及 Windows 路径模块 | R:code:src/main.rs,code:settings-gui/Cargo.toml,code:src/windows_path.rs | A:- | S:-
 list.rs[KU6M]: F:统一变高结果行的选择、滚动、触点定位与滚动条几何 | R:code:src/windows/rows.rs,code:src/windows/input.rs | A:Viewport,Thumb | S:选中项目需完整可见；小滚轮增量累积且滚轮到端点不环绕
 main.rs[EB7T]: F:提供宿主数据初始化、通用插件登记 CLI 与 Win32 启动入口 | R:code:src/windows.rs,code:src/plugin_config.rs,code:src/config.rs | A:--initialize-data,--register-plugin | S:两个配置子命令只执行相应配置操作并提前返回
 plugin_catalog.rs[IE8L]: F:验证清单并从启用配置建立插件范围、关键词、热键与扩展目录 | R:code:src/plugin_config.rs,code:src/plugin_trigger.rs,code:src/plugins/host.rs | A:inspect,search_catalog,plugin_hotkeys,RuntimeCatalog | S:目录读取不启动进程；全局星号可共享；清单 max_results 默认 100 并限制在 1 至 1000
 plugin_config.rs[PC7M]: F:登记通用插件配置、补齐清单默认项并按初始化参数读取插件自有字段 | R:code:src/config.rs,code:src/plugin_catalog.rs,code:settings-gui/src/model.rs | A:Entry,register,register_in_document,complete,read_options | S:私有字段保留为 TOML；已有启用状态不受默认模板影响；读取入口按宿主提供的配置键反序列化
 plugin_rpc.rs[ME7S]: F:给自带插件提供同步 JSON-RPC 2.0 NDJSON 读取、写入和派发 | R:code:src/plugins/session.rs,code:docs/plugins.md | A:MAX_FRAME,read_frame,write_response,serve | S:限额按 JSON 编码和换行字节判定；过大的结果转成有界错误而非结束服务
-plugin_trigger.rs[DE5S]: F:实现由清单驱动的全局插件前置谓词，包括路径与前缀 | R:code:src/plugin_catalog.rs,code:src/plugins/routing.rs | A:GlobalTrigger | S:触发判断不访问文件系统，只决定是否需要调用插件
+plugin_trigger.rs[DE5S]: F:实现清单驱动的全局插件前置谓词，将路径识别委托给共享路径模块 | R:code:src/windows_path.rs,code:src/plugin_catalog.rs,code:src/plugins/routing.rs | A:GlobalTrigger | S:触发判断不访问文件系统，只决定是否需要调用插件
 plugins.rs[LE7T]: F:公开宿主插件客户端、消息类型、查询路由和拖动请求 | R:code:src/plugins/host.rs,code:src/plugins/routing.rs,code:src/plugin_catalog.rs | A:Client,Request,QueryRouting | S:拖动获取独立于动作执行；查询附件由请求所有权维持
 providers.rs[AB8M]: F:合并应用和通用插件的异步结果，处理优先级、去重、保留和网页兜底 | R:code:src/windows/query.rs,code:src/web_search.rs,code:src/result.rs | A:Groups,Source,Update | S:先排序后去重，应用同分优先；状态更新保留旧结果，真实空响应清空对应组；网页兜底等待相关来源结束
-result.rs[CB8M]: F:定义通用候选、动作、预览、上下文菜单与延迟生成的搜索词，并识别 URI 协议 | R:code:src/search.rs,code:src/result/text_panel.rs,code:src/drag_data.rs,code:src/windows/execution.rs | A:Entry,Action,ContextAction,ImagePreview,uri_scheme | S:Shell 命名空间启动目标也是图标来源，其他 URI 打开目标默认不加载图标；单字符前缀按 Windows 盘符处理，插件动作标签只替换回调动作默认文案
+result.rs[CB8M]: F:定义通用候选、动作、预览、上下文菜单与延迟生成的搜索词，并重导出共享 URI 识别 | R:code:src/search.rs,code:src/result/text_panel.rs,code:src/drag_data.rs,code:src/windows/execution.rs,code:src/windows_path.rs | A:Entry,Action,ContextAction,ImagePreview,uri_scheme | S:Shell 命名空间启动目标也是图标来源，其他 URI 打开目标默认不加载图标；插件动作标签只替换回调动作默认文案
 scope_menu.rs[DC7M]: F:根据综合、网页和已发现插件与持久偏好构成范围菜单并校验快捷键 | R:code:src/config.rs,code:src/plugin_catalog.rs,code:settings-gui/src/gui/scope.rs | A:MenuSettings,Item,catalog,complete | S:旧文件范围偏好保留可读但不占用快捷键；隐藏菜单项不禁用来源；缺省与显式清空快捷键含义不同
 search.rs[KB8M]: F:匹配应用名、拼音和首字母并按使用记录、置顶与文字匹配打分 | R:code:src/app_index.rs,code:src/result.rs,code:src/history.rs,code:src/calculator.rs | A:query,query_cancellable,pin_query,url_encode | S:置顶和移除只作用于应用；可取消的后台评分会在代次变化时提早退出
 storage.rs[PD8L]: F:选择便携或用户数据根并在重启时执行显式迁移、冲突备份和路径重写 | R:code:src/config.rs,code:settings-gui/src/gui.rs | A:data_dir,initialize,request_mode,DATA_DIR_ENV | S:安装目录的 selector 独立于数据根；进程内将活跃根固定，新的便携安装不自动导入 APPDATA，迁移保留源目录
 web_search.rs[DB6S]: F:校验网页引擎配置、解析独占关键词并构建 URL 动作和网页兜底 | R:code:src/providers.rs,code:src/config.rs,code:settings-gui/src/gui/page_model.rs,code:src/search.rs | A:WebSearchSettings,Engine | S:查询替换使用 URL 编码；插件关键词冲突由配置及通用插件目录校验
 windows.rs[AU9L]: F:管理 Win32 启动器状态，协调窗口、输入、查询任务和状态胶囊 | R:code:src/windows/messages.rs,code:src/windows/bootstrap.rs,code:src/windows/text_panel.rs,code:src/providers.rs,code:src/windows/execution.rs | A:State,parse_status_capsule,SearchTask | S:状态胶囊走通用 WM_COPYDATA；查询代次隔离迟到结果；隐藏清理期间阻止消息过程重新借用状态，清除面板时不请求焦点
+windows_path.rs[CG7M]: F:集中识别 Windows 路径输入及 URI，解析粘贴路径，并为 Shell 和插件资源路径处理分隔符 | R:code:src/plugin_trigger.rs,code:plugins/path-opener/main.rs,code:src/windows/icons.rs,code:src/windows/launch.rs,code:src/plugins/protocol.rs,code:src/drag_data.rs | A:parse_input,shell_target,uri_scheme,looks_like_input,resolve_plugin_path | S:用户输入可展开环境变量与用户目录并折叠重复分隔符；Shell 边界只规范化文件路径分隔符，保留 URI、命名空间和原生设备路径；相对插件资源以插件目录为基准
 
 ===D:/Project/my/MiniLauncher/src/app_index/===
 shell_apps.rs[IB5S]: F:通过 COM AppsFolder 枚举已注册的 Store 与 Shell 应用并封装成条目 | R:code:src/app_index.rs,code:src/result.rs,code:src/windows/icons.rs | A:entries | S:使用 Shell 解析身份构造启动目标，跳过名称或身份不可读取的注册项
@@ -308,7 +309,7 @@ registry.rs[AU6M]: F:根据插件清单变更协调宿主窗口持有的全局�
 ===D:/Project/my/MiniLauncher/src/plugins/===
 host.rs[AE9L]: F:运行插件查询与执行编排，维护会话、并发、结果和配置更新 | R:code:src/plugin_catalog.rs,code:src/plugins/session.rs,code:src/plugins/protocol.rs,code:src/plugins/routing.rs | A:Host,query_plugin | S:根据查询代次取消过期任务；全局查询防抖；清单结果上限传入查询并用于校验回复
 host_tests.rs[TE5L]: F:验证清单、结果条数上限、插件进程隔离、作用域路由、查询取消、合并和动作协议 | R:code:src/plugins/host.rs,code:src/plugins/session.rs,code:src/plugins/protocol.rs,code:src/providers.rs | A:- | S:-
-protocol.rs[ME8M]: F:按清单限额解析插件结果并将动作、标识、预览及面板映射为宿主条目 | R:code:src/plugin_catalog.rs,code:src/result.rs,code:src/result/text_panel.rs,code:src/drag_data.rs | A:parse_items,PluginAction | S:超出清单结果上限的响应整体拒绝；同一响应结果 ID 不得重复；回调动作绑定插件身份，预览路径以插件目录为基准
+protocol.rs[ME8M]: F:按清单限额解析插件结果并将动作、标识、预览及面板映射为宿主条目 | R:code:src/plugin_catalog.rs,code:src/result.rs,code:src/result/text_panel.rs,code:src/drag_data.rs,code:src/windows_path.rs | A:parse_items,PluginAction | S:超出清单结果上限的响应整体拒绝；同一响应结果 ID 不得重复；回调动作绑定插件身份，显式图标与预览路径以插件目录为基准
 routing.rs[DE6T]: F:从输入选择空输入直显、显式关键词或通配插件路由 | R:code:src/plugin_trigger.rs,code:src/plugins/host.rs | A:route_plugins | S:显式命中移除关键词并独占路由；全局匹配用原始输入，同优先级保留发现顺序
 session.rs[ME9M]: F:创建并隔离插件进程，执行有边界的 NDJSON RPC、响应匹配与会话回收 | R:code:src/plugins/host.rs,code:src/plugin_rpc.rs,code:src/plugin_catalog.rs | A:Session,RpcError | S:Job 负责结束进程树；已发送请求取消时记住弃置截止时间，避免迟到响应污染后续调用
 
@@ -326,10 +327,10 @@ drag_image.rs[IU5M]: F:以可见行内容创建鼠标跟随的原生拖拽图像
 dragdrop.rs[IU7L]: F:实现原生 OLE 拖拽、数据对象、延迟图片编码及临时导出 | R:code:src/drag_data.rs,code:src/image_cache.rs,code:src/windows/drag_image.rs | A:Ole,Prepared,prepare | S:数据准备不修改系统剪贴板；原图按需从共享资源读取，导出文件由拖动生命周期管理
 dragdrop_tests.rs[TU4S]: F:验证 OLE 文本、图片和文件拖动格式能保留 Unicode 及载荷 | R:code:src/windows/dragdrop.rs | A:- | S:-
 execution.rs[AU8M]: F:执行统一结果动作和插件回调，处理设置启动、历史更新、失败反馈和自动粘贴 | R:code:src/windows/launch.rs,code:src/windows/paste.rs,code:src/windows/query.rs,code:src/result.rs | A:execute_entry,execution_finished,plugin_executed | S:执行 ID 关联异步完成，成功后才写应用历史；不将插件 URI 打开写入应用历史；适用的复制动作完成后才转交粘贴
-icons.rs[IU5L]: F:解析可执行命令和应用执行别名，提取 Windows 文件、快捷方式及 Shell 应用图标并用 WIC 重采样 | R:code:src/windows/bootstrap.rs,code:src/windows/query.rs,code:src/windows/render.rs | A:load,load_scaled,clear_thread_cache | S:已识别的 AppExecLink 以 AUMID 取 AppsFolder 图标，未知布局或提取失败回退到文件图标；Shell 图像列表使用 PIDL，快捷方式保留自定义图标且不叠加箭头
+icons.rs[IU5L]: F:在图标提取前规范化 Shell 文件目标，解析可执行命令与应用别名并用 WIC 重采样图标 | R:code:src/windows/bootstrap.rs,code:src/windows/query.rs,code:src/windows/render.rs,code:src/windows_path.rs | A:load,load_scaled,clear_thread_cache | S:已识别的 AppExecLink 以 AUMID 取 AppsFolder 图标，未知布局或提取失败回退到文件图标；Shell 图像列表使用 PIDL，快捷方式保留自定义图标且不叠加箭头
 input.rs[IU4T]: F:提供 Win32 输入长度限制与结束当前 IMM32 组合的入口 | R:code:src/windows/messages.rs,code:src/windows/editor/ime.rs | A:MAX_LENGTH,complete_composition | S:-
 item_menu.rs[EU8L]: F:构建自绘结果、范围、状态及确认菜单，管理键鼠导航和动画生命周期 | R:code:src/windows/scope.rs,code:src/windows/execution.rs,code:src/windows/accessibility/tree.rs,code:src/windows/animation.rs | A:Menu | S:确认菜单独立于初始动作选取；范围 Alt 导航在按键释放后提交选项
-launch.rs[IB5S]: F:在后台 COM 线程执行粘贴、Shell 打开和命令并回报结果 | R:code:src/windows/execution.rs,code:src/windows.rs,code:src/windows/paste.rs | A:Task,start | S:桌面视图先取 IDispatch 再转换，代理仅在所属线程复用。安全断连重连一次后可回退本地 Shell；执行状态不明只清缓存，避免重复启动。
+launch.rs[IB5S]: F:在后台 COM 线程执行粘贴、Shell 打开和命令并回报结果 | R:code:src/windows/execution.rs,code:src/windows.rs,code:src/windows/paste.rs,code:src/windows_path.rs | A:Task,start | S:桌面代理与本地回退共用已规范化的 Shell 目标；安全断连重连一次后可回退本地 Shell，执行状态不明只清缓存以避免重复启动
 layout.rs[KU6M]: F:用 DPI 和屏幕工作区计算搜索栏、面板最小行数及窗口边界 | R:code:src/windows.rs,code:src/windows/rows.rs | A:Layout,px | S:富文本的最小高度可超过设置行数，但仍受屏幕工作区限制
 messages.rs[EU9L]: F:分派宿主窗口的绘制、键鼠、IME、DPI、IPC、热键、计时器和 UIA 请求 | R:code:src/windows.rs,code:src/windows/editor/mod.rs,code:src/windows/accessibility.rs,code:src/history/control.rs | A:window_proc,HideDispatchGuard | S:隐藏清理期间同 HWND 的重入消息在获取可变状态前走默认处理；DWM 保留窗口框架；WM_COPYDATA 分派通用胶囊与历史更新
 paste.rs[IU8L]: F:捕获唤出前窗口与输入焦点并在合法恢复目标后发送一次 Ctrl+V | R:code:src/windows/execution.rs,code:src/windows.rs | A:Target,run | S:校验窗口、进程、焦点及激活代次；目标变化或按键仍按下时取消，防止粘贴到意外窗口

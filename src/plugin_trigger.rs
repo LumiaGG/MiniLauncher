@@ -39,7 +39,7 @@ impl GlobalTrigger {
     pub fn matches(&self, text: &str) -> bool {
         match self {
             Self::Always => true,
-            Self::Path => is_path(text),
+            Self::Path => crate::windows_path::looks_like_input(text),
             Self::Prefix { values } => {
                 let text = text.trim_start().to_lowercase();
                 values
@@ -48,24 +48,6 @@ impl GlobalTrigger {
             }
         }
     }
-}
-
-fn is_path(text: &str) -> bool {
-    let text = text.trim().trim_matches(['"', '\'', '“', '‘', '”', '’']);
-    let bytes = text.as_bytes();
-    (bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':')
-        || text.starts_with(['/', '\\'])
-        || text == "~"
-        || ["~/", "~\\", "./", ".\\", "../", "..\\"]
-            .iter()
-            .any(|prefix| text.starts_with(prefix))
-        || text
-            .get(..7)
-            .is_some_and(|prefix| prefix.eq_ignore_ascii_case("file://"))
-        || text
-            .strip_prefix('%')
-            .and_then(|rest| rest.find('%'))
-            .is_some_and(|end| end > 0)
 }
 
 #[cfg(test)]

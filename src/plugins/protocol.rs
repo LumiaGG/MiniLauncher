@@ -1,6 +1,7 @@
 use crate::{
     plugin_catalog::Plugin,
     result::{Action, ContextAction, Entry},
+    windows_path::resolve_plugin_path,
 };
 use serde::Deserialize;
 use serde_json::Value;
@@ -168,16 +169,16 @@ pub(super) fn parse_items(value: Value, plugin: &Plugin) -> Result<Vec<Entry>, S
             {
                 return Err("插件图片预览路径或尺寸无效".into());
             }
-            preview.path = plugin
-                .directory
-                .join(preview.path)
+            preview.path = resolve_plugin_path(&plugin.directory, Path::new(&preview.path))
                 .to_string_lossy()
                 .into_owned();
             if let Some(path) = &mut preview.original_path {
                 if path.is_empty() || path.len() > 32768 || path.contains('\0') {
                     return Err("插件原图预览路径无效".into());
                 }
-                *path = plugin.directory.join(&*path).to_string_lossy().into_owned();
+                *path = resolve_plugin_path(&plugin.directory, Path::new(path))
+                    .to_string_lossy()
+                    .into_owned();
             }
             entry.preview = Some(preview);
             entry.adaptive_height = true;
@@ -199,7 +200,11 @@ pub(super) fn parse_items(value: Value, plugin: &Plugin) -> Result<Vec<Entry>, S
             });
         }
         if let Some(icon) = item.icon {
-            entry.icon_path = Some(plugin.directory.join(icon).to_string_lossy().into_owned());
+            entry.icon_path = Some(
+                resolve_plugin_path(&plugin.directory, &icon)
+                    .to_string_lossy()
+                    .into_owned(),
+            );
         }
         entries.push(entry);
     }

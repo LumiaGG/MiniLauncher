@@ -87,6 +87,8 @@ unsafe fn resample(source: HICON, size: i32) -> windows::core::Result<HICON> {
 
 /// Returns an owned icon. Explicit ICO files bypass Shell file associations.
 pub unsafe fn load(path: &str) -> HICON {
+    let target = mini_launcher::windows_path::shell_target(path);
+    let path = target.as_ref();
     let shell_namespace = mini_launcher::result::uri_scheme(path)
         .is_some_and(|scheme| scheme.eq_ignore_ascii_case("shell"));
     if !shell_namespace
@@ -356,6 +358,8 @@ mod tests {
                 windows_sys::Win32::System::Com::COINIT_APARTMENTTHREADED as u32,
             );
             assert!(initialized >= 0);
+            let slash_path = explorer.to_str().unwrap().replace('\\', "/");
+            assert_eq!(fingerprint(Path::new(&slash_path)), fingerprint(&explorer));
             let icon = load(explorer.to_str().unwrap());
             assert!(!icon.is_null());
             let mut info: ICONINFO = zeroed();

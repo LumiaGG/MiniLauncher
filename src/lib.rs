@@ -25,3 +25,4 @@ pub mod scope_menu;
 pub mod search;
 pub mod storage;
 pub mod web_search;
+pub mod windows_path;

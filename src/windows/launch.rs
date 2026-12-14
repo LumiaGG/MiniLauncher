@@ -99,6 +99,8 @@ unsafe fn open(
     verb: &str,
     arguments: Option<&str>,
 ) -> Result<(), String> {
+    let target = mini_launcher::windows_path::shell_target(target);
+    let target = target.as_ref();
     // Execute inside the desktop Shell so new apps are outside the launcher's process tree.
     if verb == "open" {
         // Win32 RPC statuses wrapped as HRESULTs by the COM proxy.
