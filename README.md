@@ -56,7 +56,7 @@ Enter `>settings` or use the tray icon's context menu to open Settings.
   <img src="docs/images/feature-settings.png" alt="MiniLauncher settings window" width="800" />
 </p>
 
-- **Themes.** Settings and plugin confirmation dialogs follow the light or dark theme.
+- **Themes.** Settings follows the configured light/dark theme, Windows accent color, and backdrop material (solid, Mica, or Acrylic), matching the launcher. Plugin confirmation dialogs follow the theme too.
 - **Portable data.** Configuration, usage history, and plugins are stored by default in the `data/` folder next to the executable. Open the active folder from General settings. Restart MiniLauncher after switching portable mode to finish migrating data.
 - **Install and upgrade.** A fresh portable installation starts with default settings. Installing over an existing copy preserves its data. Data in `%APPDATA%\MiniLauncher` is migrated when you explicitly switch portable mode.
 - **Auto-save and validation.** Valid edits are saved and applied automatically. Invalid fields show errors inline. Filter plugins by name, keyword, or enabled state, and filter pinned and removed apps by name, path, or search term.

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-21T06:27:20Z",
-  "updated_at": "2026-12-14T09:31:49Z",
+  "updated_at": "2026-12-14T15:59:50Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -29,9 +29,9 @@
     },
     "Cargo.lock": {
       "role": "index",
-      "sha256": "f1afccdf8c6325a2ba32b610aa32117249b675a70b5f741dcee04abfc16a8b59",
-      "size": 210293,
-      "normalized_sha256": "f1afccdf8c6325a2ba32b610aa32117249b675a70b5f741dcee04abfc16a8b59"
+      "sha256": "6c0084fa7356e2a78ba96f9944da1236535c47a3f3a0b9c90098c4671f3b6c59",
+      "size": 210315,
+      "normalized_sha256": "6c0084fa7356e2a78ba96f9944da1236535c47a3f3a0b9c90098c4671f3b6c59"
     },
     "Cargo.toml": {
       "role": "index",
@@ -47,15 +47,15 @@
     },
     "README.md": {
       "role": "index",
-      "sha256": "5ef9855fcc3b30ad694c3239e1b18e04662ad0f5b0d4eac143de29762577e80e",
-      "size": 9250,
-      "normalized_sha256": "5ef9855fcc3b30ad694c3239e1b18e04662ad0f5b0d4eac143de29762577e80e"
+      "sha256": "fbdec3d25d329e00022adb4706542d2d4c286f406dbb082d1ea52dc41c611f33",
+      "size": 9371,
+      "normalized_sha256": "fbdec3d25d329e00022adb4706542d2d4c286f406dbb082d1ea52dc41c611f33"
     },
     "README.zh-CN.md": {
       "role": "index",
-      "sha256": "8c01a28fe56b47c3615f47ac2baa4f6dd4e7c8b3f337800e829a50dced96ba39",
-      "size": 11526,
-      "normalized_sha256": "8c01a28fe56b47c3615f47ac2baa4f6dd4e7c8b3f337800e829a50dced96ba39"
+      "sha256": "e8b6b7298bd3f9a199d3f0d937ca85c6546af4a555ffcb4a0e6ff166fdc145d1",
+      "size": 11613,
+      "normalized_sha256": "e8b6b7298bd3f9a199d3f0d937ca85c6546af4a555ffcb4a0e6ff166fdc145d1"
     },
     "SOURCE.md": {
       "role": "index",
@@ -76,9 +76,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "68e452a731ace1b37868585d5cd144336759a48166d4be2b7da2cf7168b042ca",
-      "size": 70669,
-      "normalized_sha256": "68e452a731ace1b37868585d5cd144336759a48166d4be2b7da2cf7168b042ca"
+      "sha256": "e3dc0cff14c5f53e83feae78cf19dbe095a5781a4cc7d752f9683fffd29b75fd",
+      "size": 72076,
+      "normalized_sha256": "e3dc0cff14c5f53e83feae78cf19dbe095a5781a4cc7d752f9683fffd29b75fd"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -1182,9 +1182,9 @@
     },
     "settings-gui/Cargo.toml": {
       "role": "index",
-      "sha256": "f621884dbc737b64fb5d935fb6340d3bef5269c44b021be19942d5da2dd5f451",
-      "size": 787,
-      "normalized_sha256": "a39f06b18f5381fd4b898c85114bb25864b2528b72f748b14e4b947c9bf38a1f"
+      "sha256": "a82c582a8156bac1e4bc0b883da3d8dac74ebf66f5afa0f7bc9d1e6df7f6020e",
+      "size": 855,
+      "normalized_sha256": "bb711d83bc885007e79d9a735ff3aa5108d5ceb82bbc49ed0c8b6bfb78805fc2"
     },
     "settings-gui/THIRD_PARTY_NOTICES.txt": {
       "role": "index",
@@ -1206,9 +1206,9 @@
     },
     "settings-gui/src/gui.rs": {
       "role": "index",
-      "sha256": "f9fafd95d68c9f2ab786af5d6021ffbe9f3e5c941ad486e2ea009171d0226049",
-      "size": 50070,
-      "normalized_sha256": "7f4dc638ba899ee0a14301ae80b614985bec51e25f98a82eccc4cff7c5c3d69f"
+      "sha256": "46c6201ca7a22ad10a71a508b43aed5b5e88310988b7bf473309c55f089372a4",
+      "size": 51968,
+      "normalized_sha256": "50cb0c654e5d0d7033dbb292a89519b9efa5413401c9750bd0af38a1537a8c6f"
     },
     "settings-gui/src/gui/about.rs": {
       "role": "index",
@@ -1218,9 +1218,9 @@
     },
     "settings-gui/src/gui/appearance.rs": {
       "role": "index",
-      "sha256": "c77a3b5e0425fc57349b3d9f53852f06e67ad12bacb0cb2a10dba70bc1fe2db7",
-      "size": 4185,
-      "normalized_sha256": "c77a3b5e0425fc57349b3d9f53852f06e67ad12bacb0cb2a10dba70bc1fe2db7"
+      "sha256": "4d2b45353f935e0b5295bcbf7457bec3ad5ddb7b0b79a6b3d4f4921d46f2f094",
+      "size": 19005,
+      "normalized_sha256": "4d2b45353f935e0b5295bcbf7457bec3ad5ddb7b0b79a6b3d4f4921d46f2f094"
     },
     "settings-gui/src/gui/applications.rs": {
       "role": "index",
@@ -1299,6 +1299,12 @@
       "sha256": "93b1c43db7a6be9d290286ebf94d1db5f0d61b82c6514d28fdd66ff87f79aa9a",
       "size": 4774,
       "normalized_sha256": "93b1c43db7a6be9d290286ebf94d1db5f0d61b82c6514d28fdd66ff87f79aa9a"
+    },
+    "src/appearance.rs": {
+      "role": "index",
+      "sha256": "d2af3fac3c75b2027fd814872b7a0864a578cab61dbe01cd0cc2994cdda6df4a",
+      "size": 5461,
+      "normalized_sha256": "d2af3fac3c75b2027fd814872b7a0864a578cab61dbe01cd0cc2994cdda6df4a"
     },
     "src/calculator.rs": {
       "role": "index",
@@ -1392,9 +1398,9 @@
     },
     "src/lib.rs": {
       "role": "index",
-      "sha256": "ffda2b323d1d2fe532aa7eef8c63b333b0a571d2ef10d450565d7b64b699b140",
-      "size": 585,
-      "normalized_sha256": "ffda2b323d1d2fe532aa7eef8c63b333b0a571d2ef10d450565d7b64b699b140"
+      "sha256": "fc73c232fa6d0accec7d47c374a3334b28b55f4bc835096041b8ca42c7463d49",
+      "size": 605,
+      "normalized_sha256": "fc73c232fa6d0accec7d47c374a3334b28b55f4bc835096041b8ca42c7463d49"
     },
     "src/list.rs": {
       "role": "index",
@@ -1512,9 +1518,9 @@
     },
     "src/windows.rs": {
       "role": "index",
-      "sha256": "069aa335a531774e5820ad16f3b65deb81b2764f1d7ec61d56853e752507c4d8",
-      "size": 46201,
-      "normalized_sha256": "caf1a0d862df94f457b0d4ea0e10ae23fa66a1ee85d6dfd49df7024fc34f7b70"
+      "sha256": "4fd58c98e90502f9e28f5d7505cc7ddf06041d45d50b05612c0dbef642ccfc52",
+      "size": 44335,
+      "normalized_sha256": "7aaca999c7292be30d156088a2f207417085ecc2776902fe53555749fd6a7828"
     },
     "src/windows/accessibility.rs": {
       "role": "index",
@@ -1806,9 +1812,9 @@
     },
     "src/windows/theme.rs": {
       "role": "index",
-      "sha256": "683461de5a55b95363e308749e02650ba1384153593edb1b247a795e825ec217",
-      "size": 4028,
-      "normalized_sha256": "18d180daf94624a26390367ee3ae8b714b0da7229d462b873ee7cf09d063de66"
+      "sha256": "69f017702671828d5dbd53f24d8f9d3582beae7ec5d4336a5296972185c06723",
+      "size": 2975,
+      "normalized_sha256": "01c7e1e7387bbf5ba99b1e13750cb4d24b4636fdf701c88902d0ae6dd8efa659"
     },
     "src/windows/tooltip.rs": {
       "role": "index",

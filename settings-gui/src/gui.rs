@@ -9,7 +9,7 @@ use gpui_kit::component::{
     sidebar::{Sidebar, SidebarMenu, SidebarMenuItem},
     switch::Switch,
     tag::Tag,
-    ActiveTheme, Disableable, Sizable, Theme, ThemeMode, WindowExt,
+    ActiveTheme, Disableable, Sizable, WindowExt,
 };
 use gpui_kit::{prelude::*, *};
 use mini_launcher::{config, plugin_catalog};
@@ -66,13 +66,8 @@ pub fn run(draft: Draft, plugins: bool, instance: Instance, startup_error: Optio
         .with_assets(AppAssets)
         .run(move |cx| {
             gpui_kit::init(cx);
-            appearance::install(cx);
-            let mode = match draft.value.get("theme").and_then(Value::as_str) {
-                Some("dark") => ThemeMode::Dark,
-                Some("light") => ThemeMode::Light,
-                _ => cx.window_appearance().into(),
-            };
-            Theme::change(mode, None, cx);
+            let request = appearance::request(&draft.value, cx.window_appearance());
+            appearance::install(cx, request);
             cx.on_window_closed(|cx, _| {
                 if cx.windows().is_empty() {
                     cx.quit();
@@ -80,10 +75,11 @@ pub fn run(draft: Draft, plugins: bool, instance: Instance, startup_error: Optio
             })
             .detach();
             let bounds = Bounds::centered(None, size(px(1020.), px(760.)), cx);
-            if let Err(error) = gpui_kit::open_window(
+            match gpui_kit::open_window(
                 WindowOptions {
                     window_bounds: Some(WindowBounds::Windowed(bounds)),
                     window_min_size: Some(size(px(760.), px(540.))),
+                    window_background: request.backdrop.window_background(),
                     titlebar: Some(TitlebarOptions {
                         title: Some("MiniLauncher 设置".into()),
                         ..Default::default()
@@ -106,11 +102,20 @@ pub fn run(draft: Draft, plugins: bool, instance: Instance, startup_error: Optio
                     view
                 },
             ) {
-                rfd::MessageDialog::new()
-                    .set_title("无法打开设置")
-                    .set_description(error.to_string())
-                    .show();
-                cx.quit();
+                Ok((handle, _)) => {
+                    // The Root is created after the view builder returns; paint
+                    // its material-aware surface once it exists.
+                    let _ = cx.update_window(handle, |_, window, cx| {
+                        appearance::apply(window, cx, request);
+                    });
+                }
+                Err(error) => {
+                    rfd::MessageDialog::new()
+                        .set_title("无法打开设置")
+                        .set_description(error.to_string())
+                        .show();
+                    cx.quit();
+                }
             }
             cx.activate(true);
         });
@@ -143,6 +148,9 @@ struct Settings {
     subscriptions: Vec<Subscription>,
     edited: bool,
     autosave_task: Option<Task<()>>,
+    appearance: appearance::Appearance,
+    appearance_subscription: Option<Subscription>,
+    appearance_task: Option<Task<()>>,
     window: AnyWindowHandle,
     busy: bool,
     status: String,
@@ -160,6 +168,8 @@ struct Settings {
 
 impl Settings {
     fn new(draft: Draft, page: usize, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let request = appearance::request(&draft.value, window.appearance());
+        let appearance = appearance::apply(window, cx, request);
         let rules = crate::applications::Rules::load(&draft.path);
         let app_rules_error = rules.as_ref().err().cloned();
         let list_filter = cx.new(|cx| InputState::new(window, cx).placeholder("搜索名称、路径或关键词"));
@@ -179,6 +189,9 @@ impl Settings {
             subscriptions: vec![],
             edited: false,
             autosave_task: None,
+            appearance,
+            appearance_subscription: None,
+            appearance_task: None,
             window: window.window_handle(),
             busy: false,
             status: String::new(),
@@ -195,8 +208,45 @@ impl Settings {
             scroll_handle: ScrollHandle::new(),
             scope_error: None,
         };
+        view.watch_appearance(window, cx);
         view.rebuild(window, cx);
         view
+    }
+
+    fn watch_appearance(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.appearance_subscription =
+            Some(cx.observe_window_appearance(window, |_, window, cx| {
+                cx.defer_in(window, |this, window, cx| {
+                    this.refresh_appearance(window, cx);
+                });
+            }));
+        let window = self.window;
+        self.appearance_task = Some(cx.spawn(async move |this, cx| loop {
+            cx.background_executor()
+                .timer(std::time::Duration::from_millis(1000))
+                .await;
+            let alive = cx
+                .update_window(window, |_, window, cx| {
+                    this.update(cx, |this, cx| {
+                        this.refresh_appearance(window, cx);
+                    })
+                    .is_ok()
+                })
+                .unwrap_or(false);
+            if !alive {
+                break;
+            }
+        }));
+    }
+
+    fn refresh_appearance(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let request = appearance::request(&self.draft.value, window.appearance());
+        if request != self.appearance.request {
+            self.appearance = appearance::apply(window, cx, request);
+            cx.notify();
+        } else {
+            appearance::reassert_frame(window, self.appearance);
+        }
     }
 
     fn rebuild(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -353,12 +403,7 @@ impl Settings {
                 if let Ok(settings) = self.draft.value.clone().try_into::<config::Settings>() {
                     self.catalog = plugin_catalog::inspect(&settings.plugins);
                 }
-                let mode = match self.draft.value.get("theme").and_then(Value::as_str) {
-                    Some("dark") => ThemeMode::Dark,
-                    Some("light") => ThemeMode::Light,
-                    _ => cx.window_appearance().into(),
-                };
-                Theme::change(mode, Some(window), cx);
+                self.refresh_appearance(window, cx);
                 self.error = validation.as_ref().err().map(|error| format!("请修正标记的字段：{error}"));
                 self.status = if validation.is_ok() { "已自动保存" } else { "有效字段已保存，其余修改待修正" }.into();
                 cx.notify();
@@ -924,7 +969,7 @@ impl Settings {
 impl Render for Settings {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme();
-        let bg = theme.background;
+        let canvas = self.appearance.canvas;
         let fg = theme.foreground;
         let border = theme.border;
         let danger = theme.danger;
@@ -1052,7 +1097,6 @@ impl Render for Settings {
             .size_full()
             .flex()
             .flex_col()
-            .bg(bg)
             .text_color(fg)
             .font_family("Microsoft YaHei UI")
             .child(
@@ -1083,6 +1127,7 @@ impl Render for Settings {
                             .min_w_0()
                             .flex()
                             .flex_col()
+                            .bg(canvas)
                             .child(
                                 div()
                                     .px_6()
@@ -1131,6 +1176,7 @@ impl Render for Settings {
                 div()
                     .px_5()
                     .py_3()
+                    .bg(canvas)
                     .border_t_1()
                     .border_color(border)
                     .flex()

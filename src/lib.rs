@@ -1,5 +1,6 @@
 //! Shared result/configuration models, plugin catalogs and process adapters.
 mod app_index;
+pub mod appearance;
 mod calculator;
 #[cfg(windows)]
 pub mod clipboard_image;

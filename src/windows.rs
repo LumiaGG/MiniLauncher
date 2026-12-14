@@ -161,65 +161,7 @@ fn launch_program(executable: &str, args: &[String]) -> Result<(), String> {
         .map(|_| ())
         .map_err(|error| format!("无法启动 {executable}：{error}"))
 }
-fn color(r: u8, g: u8, b: u8) -> u32 {
-    r as u32 | (g as u32) << 8 | (b as u32) << 16
-}
-
-#[derive(Clone, Copy)]
-pub struct Palette {
-    pub background: u32,
-    pub surface: u32,
-    pub text: u32,
-    pub secondary: u32,
-    pub hint: u32,
-    pub border: u32,
-    pub selection: u32,
-    pub hover: u32,
-    pub accent: u32,
-}
-
-impl Palette {
-    fn for_backdrop(dark: bool, accent: u32, backdrop: &str) -> Self {
-        let mut palette = Self::new(dark, accent);
-        if backdrop == "acrylic" {
-            // A more visible backdrop needs stronger contrast for small text.
-            palette.secondary = if dark {
-                color(214, 214, 218)
-            } else {
-                color(48, 48, 54)
-            };
-            palette.hint = theme::mix(palette.background, palette.text, if dark { 64 } else { 76 });
-        }
-        palette
-    }
-    fn new(dark: bool, accent: u32) -> Self {
-        if dark {
-            Self {
-                background: color(28, 28, 30),
-                surface: color(38, 38, 41),
-                text: color(247, 247, 247),
-                secondary: color(190, 190, 194),
-                hint: color(155, 155, 156),
-                border: color(48, 48, 52),
-                selection: theme::mix(color(28, 28, 30), accent, 20),
-                hover: color(36, 36, 40),
-                accent,
-            }
-        } else {
-            Self {
-                background: color(250, 250, 252),
-                surface: color(240, 240, 244),
-                text: color(15, 15, 17),
-                secondary: color(56, 56, 62),
-                hint: color(82, 82, 88),
-                border: color(225, 225, 230),
-                selection: theme::mix(color(250, 250, 252), accent, 12),
-                hover: color(233, 233, 233),
-                accent,
-            }
-        }
-    }
-}
+pub use mini_launcher::appearance::Palette;
 
 enum UiEvent {
     PluginSelection {

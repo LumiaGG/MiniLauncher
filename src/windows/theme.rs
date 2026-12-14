@@ -1,7 +1,4 @@
-use super::color;
-use windows::Win32::System::WinRT::*;
-use windows::UI::ViewManagement::{UIColorType, UISettings};
-use windows_sys::Win32::Graphics::Gdi::*;
+pub(super) use mini_launcher::appearance::{accent, mix};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct Appearance {
@@ -28,34 +25,10 @@ impl Appearance {
     }
 }
 
-pub(super) fn accent() -> u32 {
-    unsafe {
-        let initialized = RoInitialize(RO_INIT_SINGLETHREADED).is_ok();
-        // UISettings supplies the actual shell accent. DWM's glass color and
-        // cached registry values can differ from the current accent palette.
-        let accent = UISettings::new()
-            .and_then(|settings| settings.GetColorValue(UIColorType::Accent))
-            .ok()
-            .map(|accent| color(accent.R, accent.G, accent.B));
-        if initialized {
-            RoUninitialize();
-        }
-        accent.unwrap_or_else(|| GetSysColor(COLOR_HIGHLIGHT))
-    }
-}
-
-pub(super) fn mix(background: u32, accent: u32, percent: u32) -> u32 {
-    let channel = |shift: u32| -> u32 {
-        let base = (background >> shift) & 255u32;
-        let tint = (accent >> shift) & 255u32;
-        (base * (100 - percent) + tint * percent + 50) / 100
-    };
-    channel(0) | channel(8) << 8 | channel(16) << 16
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use mini_launcher::appearance::{color, Palette};
 
     #[test]
     fn repeated_notifications_and_accent_changes_do_not_rebuild_material_or_fonts() {
@@ -94,7 +67,6 @@ mod tests {
 
     #[test]
     fn selection_tracks_the_accent_in_both_themes() {
-        use super::super::Palette;
         for dark in [false, true] {
             let red = Palette::new(dark, color(220, 50, 30));
             let green = Palette::new(dark, color(30, 160, 80));

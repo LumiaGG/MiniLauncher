@@ -243,20 +243,20 @@ test-text-panel-demo.ps1[TU5M]: F:运行隔离宿主和文本面板场景，验�
 verify-ui.ps1[TU4S]: F:通过 Win32 输入及截图验证运行中的原生启动器窗口 | R:code:src/windows.rs | A:- | S:-
 
 ===D:/Project/my/MiniLauncher/settings-gui/===
-Cargo.toml[FV5T]: F:声明独立设置包及 GPUI Kit、配置、对话框、ZIP 和 Windows 凭据依赖 | R:code:Cargo.toml,code:settings-gui/src/main.rs | A:mini-launcher-config | S:-
+Cargo.toml[FV5T]: F:声明独立设置包及 GPUI Kit、配置、对话框、ZIP、Windows 凭据与原生 DWM 窗口依赖 | R:code:Cargo.toml,code:settings-gui/src/main.rs,code:settings-gui/src/gui/appearance.rs | A:mini-launcher-config | S:GPUI Kit 精确锁定 0.9.0；窗口材质与标题栏通过 windows-sys DWM 设置，原生句柄由 raw-window-handle 提供
 THIRD_PARTY_NOTICES.txt[SV3T]: F:提供关于页展示的 GPUI、图标、Windows 和拼音依赖许可摘要 | R:code:settings-gui/src/gui/about.rs | A:- | S:-
 build.rs[OV4S]: F:为 Windows 设置程序生成齿轮图标、清单与嵌入资源 | R:code:settings-gui/Cargo.toml | A:main | S:-
 
 ===D:/Project/my/MiniLauncher/settings-gui/src/===
 applications.rs[AD6S]: F:整理已置顶和已移除应用供设置页编辑，加载索引名称并提交规则差异 | R:code:src/history.rs,code:settings-gui/src/gui/applications.rs | A:Rules,Row | S:应用即使不在当前索引中也保留管理项，取消置顶只移除所选搜索词的绑定
-gui.rs[AU8L]: F:运行 GPUI 设置窗口，协调页面导航、草稿保存、应用管理和插件包操作 | R:code:settings-gui/src/model.rs,code:settings-gui/src/packages.rs,code:settings-gui/src/gui/fields.rs,code:settings-gui/src/gui/scope.rs | A:run | S:重建页面与收集草稿分开；切换页面及关闭经 flush 提交待保存编辑；插件入口定位通用插件页
+gui.rs[AU8L]: F:运行 GPUI 设置窗口，协调页面导航、草稿保存、应用管理、插件包操作与外观同步 | R:code:settings-gui/src/model.rs,code:settings-gui/src/packages.rs,code:settings-gui/src/gui/fields.rs,code:settings-gui/src/gui/scope.rs,code:settings-gui/src/gui/appearance.rs | A:run | S:重建页面与收集草稿分开；切换页面及关闭经 flush 提交待保存编辑；插件入口定位通用插件页；窗口创建后再补刷根表面，系统明暗变化经观察器触发而强调色按秒轮询
 main.rs[EU6S]: F:解析设置应用选项，提供非 GUI 校验并按配置路径控制窗口实例 | R:code:settings-gui/src/gui.rs,code:settings-gui/src/model.rs | A:--plugins,--settings,--check | S:校验模式校验宿主配置、网页关键词与插件 schema 后直接返回
 model.rs[PC8L]: F:管理带路径的类型化配置草稿、通用插件 schema 校验及三方合并保存 | R:code:src/config.rs,code:settings-gui/src/gui.rs,code:settings-gui/src/packages.rs | A:Draft,Part,at,at_mut,schema | S:数组以整体作为三方合并冲突单元；写盘补丁基于当前磁盘 TOML 文档以保留注释
 packages.rs[AE8L]: F:准备并验证本地插件包，协调安装、升级、卸载和配置写入 | R:code:settings-gui/src/model.rs,code:src/plugin_catalog.rs,code:settings-gui/src/gui.rs | A:prepare,install,uninstall | S:暂存阶段不执行插件；卸载归档完整目录以保留插件数据，更新/卸载前等待程序释放
 
 ===D:/Project/my/MiniLauncher/settings-gui/src/gui/===
 about.rs[EU4T]: F:渲染关于页并打开项目链接、源码和许可证文件 | R:code:settings-gui/THIRD_PARTY_NOTICES.txt,code:SOURCE.md | A:- | S:-
-appearance.rs[CU4T]: F:安装设置 GUI 的成对明暗配色及共享层级表面参数 | R:code:settings-gui/src/gui.rs | A:install | S:-
+appearance.rs[CU6L]: F:按配置主题、Windows 强调色与背景材质派生设置窗口配色、DWM 原生材质与标题栏并跟踪系统变化 | R:code:src/appearance.rs,code:settings-gui/src/gui.rs,code:src/config.rs,code:src/windows/theme.rs | A:Backdrop,Request,Appearance,install,apply,reassert_frame | S:背景令牌保持不透明供对话框和回退使用，窗口外壳单独绘制材质画布；云母与透明模糊分别映射 DWM 2/3 并在失败时回退实色；GPUI 根表面透明，强调色实时变化经轮询同步
 applications.rs[EU5S]: F:显示并编辑已置顶与已移除应用，后台构建名称、别名目标候选并检查扫描目录可读性 | R:code:settings-gui/src/applications.rs,code:src/history.rs,code:src/app_index.rs,code:settings-gui/src/gui/collection.rs | A:build_app_names,application_sections | S:按搜索路径和别名复用扫描，同代次才可发布结果；目标选择跳过别名候选
 collection.rs[EU6L]: F:呈现应用扫描目录和别名列表，管理目录选择与粘贴、单项别名编辑、应用目标选择和短时撤销 | R:code:settings-gui/src/gui.rs,code:settings-gui/src/model.rs,code:settings-gui/src/gui/applications.rs | A:collection_sections | S:变更先保存克隆草稿，成功后替换窗口草稿；重复目录只提示并定位，不新增；目标列表使用后台索引，保留原始打开目标
 credentials.rs[IE6M]: F:提供 Windows 凭据目标表单、保存与插件声明的连接测试 | R:code:settings-gui/src/gui/fields.rs,code:docs/plugins.md | A:CredentialEditor | S:读取仅回显用户名；密码写入凭据管理器后清理临时 UTF-16 缓冲
@@ -268,6 +268,7 @@ web.rs[EU5L]: F:管理网页搜索引擎表单、默认引擎、顺序和删除�
 
 ===D:/Project/my/MiniLauncher/src/===
 app_index.rs[DB7S]: F:从设置路径、标准目录、Shell 应用目录及别名建立应用搜索索引 | R:code:src/app_index/shell_apps.rs,code:src/config.rs,code:src/search.rs | A:build_index | S:同名 Shell 应用只填补快捷方式缺口，卸载入口被过滤
+appearance.rs[CU6S]: F:为宿主与设置窗口提供共享的强调色读取、混色与明暗调色板 | R:code:src/windows.rs,code:src/windows/theme.rs,code:settings-gui/src/gui/appearance.rs | A:Palette,Palette::for_backdrop,color,mix,accent | S:WinRT 读取强调色并让线程套间存活到线程结束，失败回退系统高亮色；亚克力材质强化次要与提示文字对比；宿主与设置共用同一调色板
 calculator.rs[KB4S]: F:识别并求值短算术表达式，供搜索生成计算结果 | R:code:src/search.rs | A:calculate | S:输入超过 256 字节或不含运算标记时跳过
 clipboard_image.rs[IU7L]: F:读写剪贴板图像并统一解码、校验、缩放与输出 PNG/DIB | R:code:src/image_cache.rs,code:src/input_attachment.rs,code:plugins/clipboard-history/history.rs | A:Image,read_clipboard_image,decode,read_encoded | S:以 40 MiB 解码预算和 16384 单边限制约束不可信输入；区分编码容量与像素容量
 config.rs[PC9L]: F:定位、校验、补全并原子保存宿主 TOML 配置 | R:code:resources/settings.default.toml,code:src/storage.rs,code:src/plugin_config.rs,code:src/scope_menu.rs,code:src/file_io.rs | A:Settings,load,parse_and_complete,save_settings,settings_path | S:旧搜索表由反序列化器丢弃内容，磁盘 TOML 保留旧表与注释；补全保留引擎顺序且保存前备份旧内容
@@ -278,7 +279,7 @@ history.rs[PD7S]: F:维护应用使用计数、按查询置顶与移除规则并
 hotkey.rs[IU7M]: F:解析并注册宿主与插件共用的全局组合键和同键双击 | R:code:src/hotkey/double_tap.rs,code:src/hotkey/registry.rs | A:Hotkey,PluginShortcut,Prefill,cancel_pending_double_taps | S:组合键使用 MOD_NOREPEAT；双击通过全局钩子识别并保留原按键行为
 image_cache.rs[RP6S]: F:按文件身份共享预览和拖动正在使用的原图、缩放图及 PNG | R:code:src/clipboard_image.rs,code:src/windows/drag_image.rs | A:asset,Asset,SharedImage | S:全局缓存仅持弱引用，最后一个使用者释放后不残留图像与编码字节
 input_attachment.rs[RE5T]: F:把宿主图片输入编码为带共享文件生命周期的查询附件 | R:code:src/clipboard_image.rs,code:src/plugins.rs | A:InputImage | S:序列化仅传路径和尺寸，最后一个引用释放才删除临时文件
-lib.rs[LG5T]: F:导出宿主、设置和插件共用的配置、搜索、清单、协议及 Windows 路径模块 | R:code:src/main.rs,code:settings-gui/Cargo.toml,code:src/windows_path.rs | A:- | S:-
+lib.rs[LG5T]: F:导出宿主、设置和插件共用的配置、搜索、清单、协议、外观及 Windows 路径模块 | R:code:src/main.rs,code:settings-gui/Cargo.toml,code:src/windows/theme.rs,code:settings-gui/src/gui/appearance.rs,code:src/windows_path.rs | A:- | S:-
 list.rs[KU6M]: F:统一变高结果行的选择、滚动、触点定位与滚动条几何 | R:code:src/windows/rows.rs,code:src/windows/input.rs | A:Viewport,Thumb | S:选中项目需完整可见；小滚轮增量累积且滚轮到端点不环绕
 main.rs[EB7T]: F:提供宿主数据初始化、通用插件登记 CLI 与 Win32 启动入口 | R:code:src/windows.rs,code:src/plugin_config.rs,code:src/config.rs | A:--initialize-data,--register-plugin | S:两个配置子命令只执行相应配置操作并提前返回
 plugin_catalog.rs[IE8L]: F:验证清单并从启用配置建立插件范围、关键词、热键与扩展目录 | R:code:src/plugin_config.rs,code:src/plugin_trigger.rs,code:src/plugins/host.rs | A:inspect,search_catalog,plugin_hotkeys,RuntimeCatalog | S:目录读取不启动进程；全局星号可共享；清单 max_results 默认 100 并限制在 1 至 1000
@@ -292,7 +293,7 @@ scope_menu.rs[DC7M]: F:根据综合、网页和已发现插件与持久偏好构
 search.rs[KB8M]: F:匹配应用名、拼音和首字母并按使用记录、置顶与文字匹配打分 | R:code:src/app_index.rs,code:src/result.rs,code:src/history.rs,code:src/calculator.rs | A:query,query_cancellable,pin_query,url_encode | S:置顶和移除只作用于应用；可取消的后台评分会在代次变化时提早退出
 storage.rs[PD8L]: F:选择便携或用户数据根并在重启时执行显式迁移、冲突备份和路径重写 | R:code:src/config.rs,code:settings-gui/src/gui.rs | A:data_dir,initialize,request_mode,DATA_DIR_ENV | S:安装目录的 selector 独立于数据根；进程内将活跃根固定，新的便携安装不自动导入 APPDATA，迁移保留源目录
 web_search.rs[DB6S]: F:校验网页引擎配置、解析独占关键词并构建 URL 动作和网页兜底 | R:code:src/providers.rs,code:src/config.rs,code:settings-gui/src/gui/page_model.rs,code:src/search.rs | A:WebSearchSettings,Engine | S:查询替换使用 URL 编码；插件关键词冲突由配置及通用插件目录校验
-windows.rs[AU9L]: F:管理 Win32 启动器状态，协调窗口、输入、查询任务和状态胶囊 | R:code:src/windows/messages.rs,code:src/windows/bootstrap.rs,code:src/windows/text_panel.rs,code:src/providers.rs,code:src/windows/execution.rs | A:State,parse_status_capsule,SearchTask | S:状态胶囊走通用 WM_COPYDATA；查询代次隔离迟到结果；隐藏清理期间阻止消息过程重新借用状态，清除面板时不请求焦点
+windows.rs[AU9L]: F:管理 Win32 启动器状态，协调窗口、输入、查询任务和状态胶囊 | R:code:src/windows/messages.rs,code:src/windows/bootstrap.rs,code:src/windows/text_panel.rs,code:src/providers.rs,code:src/windows/execution.rs,code:src/appearance.rs | A:State,parse_status_capsule,SearchTask | S:状态胶囊走通用 WM_COPYDATA；查询代次隔离迟到结果；隐藏清理期间阻止消息过程重新借用状态，清除面板时不请求焦点；调色板类型复用共享外观模块
 windows_path.rs[CG7M]: F:集中识别 Windows 路径输入及 URI，解析粘贴路径，并为 Shell 和插件资源路径处理分隔符 | R:code:src/plugin_trigger.rs,code:plugins/path-opener/main.rs,code:src/windows/icons.rs,code:src/windows/launch.rs,code:src/plugins/protocol.rs,code:src/drag_data.rs | A:parse_input,shell_target,uri_scheme,looks_like_input,resolve_plugin_path | S:用户输入可展开环境变量与用户目录并折叠重复分隔符；Shell 边界只规范化文件路径分隔符，保留 URI、命名空间和原生设备路径；相对插件资源以插件目录为基准
 
 ===D:/Project/my/MiniLauncher/src/app_index/===
@@ -345,7 +346,7 @@ scope_keys.rs[IU7M]: F:在前台截获范围数字快捷键，协调 Alt 预览�
 startup.rs[IC5T]: F:同步当前用户 Run 注册表中的 MiniLauncher 登录启动项目 | R:code:src/windows/bootstrap.rs | A:sync | S:只拥有 MiniLauncher 键值，命令引用当前 EXE 并静默启动
 text_panel.rs[AU8L]: F:协调富文本结果的块布局、焦点、拖选、滚动及延迟更新 | R:code:src/windows/text_panel/layout.rs,code:src/windows/text_panel/view.rs,code:src/windows/rows.rs,code:src/windows/query.rs,code:src/windows.rs | A:Panels,Panels::clear,Panels::reset | S:按块 ID 复用有效焦点与选择，延迟更新每来源仅保留最新一条；隐藏时调用 reset 且不恢复宿主焦点
 text_search.rs[AU6T]: F:从文本结果的只读载荷填充宿主搜索并回到综合范围 | R:code:src/drag_data.rs,code:src/windows/query.rs,code:src/windows/item_menu.rs | A:source,search_entry_text | S:插件文本走 prepare_drag，不触发执行或剪贴板写入；返回内容受查询代次约束
-theme.rs[IU5S]: F:读取 Windows 强调色与外观并区分颜色、字体和材质更新 | R:code:src/windows.rs,code:src/windows/backdrop.rs | A:Appearance,Changes,accent,mix | S:强调色变化不需要重建字体与背景材质
+theme.rs[IU5T]: F:定义宿主外观比较并转用共享强调色与混色，区分颜色、字体和材质更新 | R:code:src/appearance.rs,code:src/windows.rs,code:src/windows/backdrop.rs | A:Appearance,Changes,accent,mix | S:强调色变化不需要重建字体与背景材质；WinRT 线程套间由共享外观模块维持
 tooltip.rs[IU4S]: F:通过原生延迟悬浮提示展示被缩短的路径或来源名称 | R:code:src/windows/scope.rs,code:src/windows/rows.rs | A:Tooltip | S:-
 tray.rs[IU5T]: F:注册、更新和注销宿主托盘图标，显示快捷键与运行错误 | R:code:src/windows/bootstrap.rs,code:src/windows/messages.rs | A:Icon | S:-
 tray_popup.rs[EU6L]: F:渲染并操控独立的宿主托盘菜单，提交打开、设置、重载和退出命令 | R:code:src/windows/tray.rs,code:src/windows/gfx/window.rs,code:src/windows/theme.rs,code:src/windows/messages.rs | A:OPEN,SETTINGS,RELOAD,QUIT | S:启动器隐藏时仍可使用，弹窗自持状态并与候选菜单分开
